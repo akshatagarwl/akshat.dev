@@ -46,7 +46,7 @@ try {
 // Raster favicons from the same SVG mark. Apple touch icons are full-bleed: iOS rounds the corners itself.
 const svg = await readFile('public/favicon.svg');
 const square = Buffer.from(svg.toString().replace(/ rx="\d+"/, ''));
-await sharp(square, { density: 1200 }).resize(180, 180).flatten({ background: '#24583f' }).png().toFile('public/apple-touch-icon.png');
+await sharp(square, { density: 1200 }).resize(180, 180).flatten({ background: '#f6f4eb' }).png().toFile('public/apple-touch-icon.png');
 const sizes = [16, 32, 48];
 const pngs = await Promise.all(sizes.map(size => sharp(svg, { density: 600 }).resize(size, size).png().toBuffer()));
 await sharp(svg, { density: 1200 }).resize(512, 512).png().toFile('public/icon-512.png');
