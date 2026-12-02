@@ -95,7 +95,10 @@ export const App = AppDef.make({
       HtmlHead.htmlData('data-appearance', 'light'),
       Head.title(title),
       HtmlHead.meta({ name: 'description', content: description }),
-      ...(canonical === undefined ? [] : [HtmlHead.link({ rel: 'canonical', href: `${ORIGIN}${canonical === '/' ? '' : canonical}` })]),
+      ...(canonical === undefined ? [] : [
+        HtmlHead.link({ rel: 'canonical', href: `${ORIGIN}${canonical === '/' ? '' : canonical}` }),
+        HtmlHead.meta({ property: 'og:url', content: `${ORIGIN}${canonical === '/' ? '' : canonical}` }),
+      ]),
       HtmlHead.meta({ property: 'og:title', content: title }),
       HtmlHead.meta({ property: 'og:description', content: description }),
       HtmlHead.meta({ name: 'twitter:title', content: title }),

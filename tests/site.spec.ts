@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import AxeBuilder from '@axe-core/playwright';
+import sharp from 'sharp';
 import projects from '../data/projects.json' with { type: 'json' };
 import links from '../data/links.json' with { type: 'json' };
 import tripsData from '../data/trips.json' with { type: 'json' };
@@ -511,6 +512,15 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
     expect(html).not.toMatch(/travels\/preview\/|travel-draft|Unreviewed audio\/captions/);
   }
   expect((await request.get('/gallery/not-an-approved-trip')).status()).toBe(404);
+  const html = await home.text();
+  expect(html).toContain('<meta property="og:image" content="https://akshat.dev/og.png" />');
+  expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
+  expect(html).toMatch(/<meta property="og:url" content="https:\/\/akshat\.dev"/);
+  const og = await request.get('/og.png');
+  expect(og.headers()['content-type']).toBe('image/png');
+  expect(await sharp(await og.body()).metadata()).toMatchObject({ width: 1200, height: 630 });
+  for (const icon of ['/favicon.ico', '/favicon.svg', '/apple-touch-icon.png']) expect((await request.get(icon)).status()).toBe(200);
+  expect(await sharp(await (await request.get('/apple-touch-icon.png')).body()).metadata()).toMatchObject({ width: 180, height: 180 });
   if (approvedTrips.length) {
     const moved = await request.get('/travels', { maxRedirects: 0 });
     expect(moved.status()).toBe(301); expect(moved.headers()['location']).toBe('/gallery');
