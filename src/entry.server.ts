@@ -8,12 +8,12 @@ import { AppRoute } from './routes.ts';
 export default layerHttp(App, {
   routes: AppRoute,
   document,
-  status: route => route._tag === 'NotFound' || (route._tag === 'Travels' && trips.length === 0) ? 404 : 200,
+  status: route => route._tag === 'NotFound' || (route._tag === 'Gallery' && trips.length === 0) ? 404 : 200,
 });
 
 export const prerender = [
   AppRoute.Home.href(),
   ...notes.map(note => AppRoute.Note.href({ params: { slug: note.slug } })),
-  ...(trips.length ? [AppRoute.Travels.href(), ...trips.map(trip => AppRoute.Trip.href({ params: { trip: trip.id } }))] : []),
+  ...(trips.length ? [AppRoute.Gallery.href(), ...trips.map(trip => AppRoute.Trip.href({ params: { trip: trip.id } }))] : []),
   '/404',
 ];

@@ -195,7 +195,7 @@ const tripMapView = TripMapDef.view((h, model) => {
         ));
     }));
 
-  const title = h.props.linked ? h.a.class('trip-cover').attr('href', `/travels/${trip.id}`).children(trip.title) : trip.title;
+  const title = h.props.linked ? h.a.class('trip-cover').attr('href', `/gallery/${trip.id}`).children(trip.title) : trip.title;
   return h.section.class('trip-map')
     .attrs({ 'aria-label': `${trip.title} travel map`, 'data-renderer': model.renderer })
     .onMount(ObserveVisibility().pipe(Mount.map(() => TripMapMessage.SawMap())))

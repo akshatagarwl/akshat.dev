@@ -25,7 +25,7 @@ async function diaryFixture(page: Page) {
 async function approvedFallback(page: Page) {
   if (!approvedTrips.length) return;
   await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'gallery', exact: true }).click();
-  await expect(page).toHaveURL(/\/travels$/);
+  await expect(page).toHaveURL(/\/gallery$/);
   await expect(page.locator('.trip-map')).toHaveCount(approvedTrips.length);
   for (const trip of approvedTrips) {
     const map = page.getByRole('region', { name: `${trip.title} travel map`, exact: true });
@@ -67,7 +67,7 @@ test('no selectors, less copy, original links and light mode without external re
   await expect(page.locator('#travels, .trip-gallery, .trip-map, .maplibregl-canvas')).toHaveCount(0);
   const gallery = page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'gallery', exact: true });
   await expect(gallery).toHaveCount(approvedTrips.length ? 1 : 0);
-  if (approvedTrips.length) await expect(gallery).toHaveAttribute('href', '/travels');
+  if (approvedTrips.length) await expect(gallery).toHaveAttribute('href', '/gallery');
   await expect(page.locator('.travel-entry')).toHaveCount(0);
   await page.waitForLoadState('networkidle');
   expect(errors).toEqual([]); expect(external).toEqual([]);
@@ -87,14 +87,14 @@ test('Gallery navigation works by keyboard and keeps trips off the homepage', as
   expect(brandTypography.size).toBe('12px');
   await gallery.focus();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/\/travels$/);
+  await expect(page).toHaveURL(/\/gallery$/);
   await expect(page.getByRole('heading', { name: 'gallery', exact: true })).toBeVisible();
   for (const trip of approvedTrips) {
-    await expect(page.locator(`.trip-cover[href="/travels/${trip.id}"]`)).toHaveText(trip.title);
+    await expect(page.locator(`.trip-cover[href="/gallery/${trip.id}"]`)).toHaveText(trip.title);
   }
   await page.locator('.trip-cover').first().click();
   const firstTrip = defined(approvedTrips[0]);
-  await expect(page).toHaveURL(`/travels/${firstTrip.id}`);
+  await expect(page).toHaveURL(`/gallery/${firstTrip.id}`);
   await expect(page.getByRole('region', { name: `${firstTrip.title} travel map`, exact: true })).toBeVisible();
 });
 
@@ -102,7 +102,7 @@ test('Taiwan previews honor selected captions, the bridge label and the repair-p
   const taiwan = approvedTrips.find(trip => trip.id === 'taiwan');
   test.skip(!taiwan, 'No approved Taiwan trip.');
   const items = tripMedia(defined(taiwan));
-  await page.goto('/travels/taiwan');
+  await page.goto('/gallery/taiwan');
   const region = page.getByRole('region', { name: 'Taiwan travel map', exact: true });
   await expect(region.locator('.map-strip-card')).toHaveCount(items.length);
   const first = region.locator(`.map-strip-card[data-media-id="${defined(items[0]).id}"]`);
@@ -145,7 +145,7 @@ test('published Bali keeps exact dates, reviewed framing and only the recorded t
   expect(temple.gps).toBeDefined();
   expect(mountain.gps).toBeUndefined();
 
-  await page.goto('/travels/bali');
+  await page.goto('/gallery/bali');
   const region = page.getByRole('region', { name: 'Bali travel map', exact: true });
   await expect(region).toHaveAttribute('data-renderer', 'maplibre', { timeout: 15_000 });
   await expect(region.locator('.map-strip-card')).toHaveCount(2);
@@ -180,7 +180,7 @@ test('published regional photo popups contain only the place and date', async ({
   for (const id of ['bali', 'siquijor', 'amritsar', 'manali']) {
     const trip = defined(approvedTrips.find(item => item.id === id));
     const item = defined(tripMedia(trip).find(media => media.gps));
-    await page.goto(`/travels/${id}`);
+    await page.goto(`/gallery/${id}`);
     const region = page.getByRole('region', { name: `${trip.title} travel map`, exact: true });
     await expect(region).toHaveAttribute('data-renderer', 'maplibre', { timeout: 15_000 });
     await region.locator(`.map-exact-pin[data-media-id="${item.id}"]`).click();
@@ -210,10 +210,10 @@ test('published regional photo popups contain only the place and date', async ({
 test('gallery maps align with the shared site column at every screen width', async ({ page }) => {
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
-    for (const route of ['/travels', '/travels/taiwan']) {
+    for (const route of ['/gallery', '/gallery/taiwan']) {
       await page.goto(route);
       const header = (await boxOf(page.locator('.site-header')));
-      await expect(page.locator('.trip-map')).toHaveCount(route === '/travels' ? approvedTrips.length : 1);
+      await expect(page.locator('.trip-map')).toHaveCount(route === '/gallery' ? approvedTrips.length : 1);
       for (const mapElement of await page.locator('.trip-map').all()) {
         const map = (await boxOf(mapElement));
         expect(map.x).toBeCloseTo(header.x, 0);
@@ -227,7 +227,7 @@ test('gallery maps align with the shared site column at every screen width', asy
 
 test('media navigation stays visible in a short landscape viewport', async ({ page }) => {
   await page.setViewportSize({ width: 568, height: 320 });
-  await page.goto('/travels/taiwan');
+  await page.goto('/gallery/taiwan');
   const first = page.locator('.map-strip-card[data-media-id="taipei-evening"]');
   await first.focus();
   await first.press('Enter');
@@ -241,7 +241,7 @@ test('media navigation stays visible in a short landscape viewport', async ({ pa
 });
 
 test('dialog gutters do not dismiss media, but the backdrop does', async ({ page }) => {
-  await page.goto('/travels/taiwan');
+  await page.goto('/gallery/taiwan');
   const first = page.locator('.map-strip-card[data-media-id="taipei-evening"]');
   await first.focus();
   await first.press('Enter');
@@ -502,15 +502,24 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
   expect((await request.get('/sitemap.xml')).status()).toBe(200);
   expect((await request.get('/robots.txt')).status()).toBe(200);
   expect((await request.get('/not-a-real-page')).status()).toBe(404);
-  expect((await request.get('/travels')).status()).toBe(approvedTrips.length ? 200 : 404);
+  expect((await request.get('/gallery')).status()).toBe(approvedTrips.length ? 200 : 404);
   for (const trip of approvedTrips) {
-    const response = await request.get(`/travels/${trip.id}`);
+    const response = await request.get(`/gallery/${trip.id}`);
     expect(response.status()).toBe(200);
     const html = await response.text();
     expect(html).toContain(`${trip.title} travel map`);
     expect(html).not.toMatch(/travels\/preview\/|travel-draft|Unreviewed audio\/captions/);
   }
-  expect((await request.get('/travels/not-an-approved-trip')).status()).toBe(404);
+  expect((await request.get('/gallery/not-an-approved-trip')).status()).toBe(404);
+  if (approvedTrips.length) {
+    const moved = await request.get('/travels', { maxRedirects: 0 });
+    expect(moved.status()).toBe(301); expect(moved.headers()['location']).toBe('/gallery');
+    for (const trip of approvedTrips) {
+      const old = await request.get(`/travels/${trip.id}`, { maxRedirects: 0 });
+      expect(old.status()).toBe(301); expect(old.headers()['location']).toBe(`/gallery/${trip.id}`);
+      expect((await request.get(trip.cover.src)).status()).toBe(200);
+    }
+  }
   expect((await request.get('/travels/preview/taiwan/train-640.webp')).status()).toBe(404);
 });
 

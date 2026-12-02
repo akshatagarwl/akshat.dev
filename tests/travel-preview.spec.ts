@@ -6,7 +6,7 @@ import { parseTrips, tripMedia, videoPosition } from '../lib/trips';
 import { boxOf, defined } from './support';
 import { execFileSync, spawnSync } from 'node:child_process';
 
-const trip = '/travels/taiwan';
+const trip = '/gallery/taiwan';
 const drafts = JSON.parse(readFileSync('.generated/travel-draft/trips.json', 'utf8'));
 const draft = drafts[0];
 const bali = parseTrips(drafts).find(item => item.id === 'bali');
@@ -36,7 +36,7 @@ test('maintained MapLibre component is the only travel surface and dates are vis
   await expect(page.locator('.trip-map, #travels')).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'gallery', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'gallery', exact: true })).toBeVisible();
-  await page.locator('#travels .trip-cover[href="/travels/taiwan"]').click();
+  await page.locator('#travels .trip-cover[href="/gallery/taiwan"]').click();
   await expect(page.locator('.trip-map')).toHaveAttribute('data-renderer', 'maplibre');
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
   await expect(page.locator('.trip-pages, .trip-stop, .trip-masthead, .map-geography')).toHaveCount(0);
@@ -408,7 +408,7 @@ test('reduced motion leaves reading and map/photo selection usable', async ({ pa
 
 test('private export remains isolated and publication is refused', async () => {
   expect(existsSync('out')).toBe(false);
-  expect(existsSync('.generated/travel-export/travels/taiwan.html')).toBe(true);
+  expect(existsSync('.generated/travel-export/gallery/taiwan.html')).toBe(true);
   const result = spawnSync('bun', ['scripts/assert-publishable.ts'], { encoding: 'utf8' });
   expect(result.status).not.toBe(0); expect(result.stderr).toContain('Refusing to publish a private travel preview');
 });
@@ -538,7 +538,7 @@ test('large private videos stream byte ranges and retain the same-origin privacy
 
 test('map and individual media UI remain accessible and fit narrow screens', async ({ page }, info) => {
   test.setTimeout(90000);
-  for (const path of ['/travels', trip]) {
+  for (const path of ['/gallery', trip]) {
     await page.goto(path);
     const taiwan = page.getByRole('region', { name: 'Taiwan travel map', exact: true });
     await expect(taiwan).toHaveAttribute('data-renderer', 'maplibre');
@@ -573,7 +573,7 @@ test.describe('private Bali gallery', () => {
   test.skip(!bali, 'No local Bali draft is staged.');
 
   test('Bali uses its regional library basemap and only the approved recorded pin', async ({ page }) => {
-    await page.goto('/travels/bali');
+    await page.goto('/gallery/bali');
     const region = page.getByRole('region', { name: 'Bali travel map', exact: true });
     await expect(region).toHaveAttribute('data-renderer', 'maplibre');
     await expect(region.locator('.maplibregl-canvas')).toBeVisible();
@@ -602,7 +602,7 @@ test.describe('private Bali gallery', () => {
   });
 
   test('Bali native popup shows verified place, date and the exact recorded location without camera drift', async ({ page }) => {
-    await page.goto('/travels/bali');
+    await page.goto('/gallery/bali');
     const region = page.getByRole('region', { name: 'Bali travel map', exact: true });
     await expect(region).toHaveAttribute('data-renderer', 'maplibre');
     await pin(page, 'bali-temple').click();
@@ -645,7 +645,7 @@ test.describe('private Bali gallery', () => {
   });
 
   test('Bali photo navigation stays in the same modal without moving the underlying camera', async ({ page }) => {
-    await page.goto('/travels/bali');
+    await page.goto('/gallery/bali');
     const region = page.getByRole('region', { name: 'Bali travel map', exact: true });
     await expect(region).toHaveAttribute('data-renderer', 'maplibre');
     await card(page, 'bali-mountain').focus();
@@ -690,10 +690,10 @@ test.describe('private Bali gallery', () => {
       if (path.endsWith('.pmtiles')) archives.push(path);
     });
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto('/travels');
+    await page.goto('/gallery');
     const taiwan = page.getByRole('region', { name: 'Taiwan travel map', exact: true });
     const region = page.getByRole('region', { name: 'Bali travel map', exact: true });
-    await expect(page.locator('#travels .trip-cover[href="/travels/taiwan"]')).toBeVisible();
+    await expect(page.locator('#travels .trip-cover[href="/gallery/taiwan"]')).toBeVisible();
     await taiwan.scrollIntoViewIfNeeded();
     await expect(taiwan).toHaveAttribute('data-renderer', 'maplibre');
     await region.scrollIntoViewIfNeeded();
@@ -717,7 +717,7 @@ test.describe('private Bali gallery', () => {
   test('Bali fits narrow and desktop screens with accessible photo navigation', async ({ page }, info) => {
     for (const width of [320, 390, 1440]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto('/travels/bali');
+      await page.goto('/gallery/bali');
       const region = page.getByRole('region', { name: 'Bali travel map', exact: true });
       await expect(region).toHaveAttribute('data-renderer', 'maplibre');
       await expect(region.locator('.map-strip-card')).toHaveCount(2);

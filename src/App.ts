@@ -20,12 +20,12 @@ type Page = { readonly title: string; readonly description: string; readonly can
 const page = (route: AppRoute): Page => {
   switch (route._tag) {
     case 'Home': return { title: 'Akshat', description: SITE_DESCRIPTION, canonical: '/', index: true };
-    case 'Travels': return trips.length
-      ? { title: 'Gallery — Akshat', description: SITE_DESCRIPTION, canonical: '/travels', index: true }
+    case 'Gallery': return trips.length
+      ? { title: 'Gallery — Akshat', description: SITE_DESCRIPTION, canonical: '/gallery', index: true }
       : { title: 'Akshat', description: SITE_DESCRIPTION, canonical: undefined, index: true };
     case 'Trip': {
       const trip = findTrip(route.params.trip);
-      return { title: `${trip?.title ?? 'Travels'} — travels — Akshat`, description: SITE_DESCRIPTION, canonical: `/travels/${route.params.trip}`, index: trip?.draft !== true };
+      return { title: `${trip?.title ?? 'Gallery'} — gallery — Akshat`, description: SITE_DESCRIPTION, canonical: AppRoute.Trip.href({ params: { trip: route.params.trip } }), index: trip?.draft !== true };
     }
     case 'Note': {
       const note = findNote(route.params.slug);
@@ -49,7 +49,7 @@ const appView = AppDef.view(h => {
   const content = () => {
     switch (route._tag) {
       case 'Home': return Home(h, FlowerGarden(h, { key: 'main', props: { side: 'main' } }));
-      case 'Travels': return trips.length === 0 ? NotFound(h) : h.div.class('trip-index').children(
+      case 'Gallery': return trips.length === 0 ? NotFound(h) : h.div.class('trip-index').children(
         h.a.class('back-link').attr('href', '/').children('back home'),
         h.h1('gallery'),
         TravelGallery(h, trips, false),
@@ -74,7 +74,7 @@ const appView = AppDef.view(h => {
     h.div.class('site-shell').children(
       h.header.class('site-header').children(
         h.a.class('site-brand').attrs({ href: '/', 'aria-label': 'Akshat home' }).children('akshat.dev'),
-        trips.length > 0 && h.nav.attr('aria-label', 'Main').children(h.a.attr('href', '/travels').children('gallery')),
+        trips.length > 0 && h.nav.attr('aria-label', 'Main').children(h.a.attr('href', AppRoute.Gallery.href()).children('gallery')),
       ),
       h.main.id('main').attr('data-content', '').children(content()),
       h.footer.class('site-footer').children(

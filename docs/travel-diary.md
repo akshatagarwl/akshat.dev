@@ -4,7 +4,7 @@ Current owner direction: **add dates, keep only the map, reuse existing map comp
 
 ## Bali gallery
 
-The owner approved publication of Bali's two reviewed photographs, exact photo dates and temple GPS pin. Approved records are in `data/trips.json`; sanitized responsive and full-resolution cropped copies are in `public/travels/bali/`. The gallery is `/travels/bali`. Ordinary builds include only approved records; ignored source exports, recovery copies and private drafts remain local.
+The owner approved publication of Bali's two reviewed photographs, exact photo dates and temple GPS pin. Approved records are in `data/trips.json`; sanitized responsive and full-resolution cropped copies are in `public/travels/bali/`. The gallery is `/gallery/bali`. Ordinary builds include only approved records; ignored source exports, recovery copies and private drafts remain local.
 
 - The temple portrait, dated 30 May 2026 in Photos, is cropped to remove the shoes; the Photos original and exported source copies remain untouched. Its recorded GPS is used with the owner's explicit permission. Reverse-geocoded OpenStreetMap data places it at the Gates of Heaven; Indonesia's official tourism site confirms Pura Penataran Agung Lempuyang in Tri Buana, Abang, Karangasem. The standard library popup shows only the temple name (Pura Penataran Agung Lempuyang) and exact date. The full locality, GPS explanatory text and external location link are not displayed.
 - The mountain photograph, dated 27 May 2026 in Photos, is cropped from 1080×1920 to 1080×1700: a little excess sky is removed while the full original width, laptop screen and coffee foreground are retained. No rotation, perspective skew, mirroring, invented content or upscaling was needed. Neither its file nor Photos has a recorded location, so it has no inferred pin. Both photos retain factual alt text but no visible captions.
@@ -13,7 +13,7 @@ The owner approved publication of Bali's two reviewed photographs, exact photo d
 
 ## Siquijor gallery
 
-The owner approved publication of `/travels/siquijor` with the reviewed palm-and-boat photograph. Photos records 29 December 2025; recorded GPS reverse-geocodes to San Juan, Siquijor, Philippines, not Bali. The pin is the captured point, not a nearby business or inferred beach landmark. No journey, route or additional photographs are inferred.
+The owner approved publication of `/gallery/siquijor` with the reviewed palm-and-boat photograph. Photos records 29 December 2025; recorded GPS reverse-geocodes to San Juan, Siquijor, Philippines, not Bali. The pin is the captured point, not a nearby business or inferred beach landmark. No journey, route or additional photographs are inferred.
 
 The image is leveled by one degree and minimally trimmed to remove rotated borders, keeping the palm, boat and beach. Responsive copies and the full-resolution 4183×5578 WebP have no EXIF/XMP/IPTC; the source export remains untouched and ignored. There is no visible caption. The native map popup shows only San Juan and the exact date, without GPS explanatory text or an external location link.
 
@@ -21,13 +21,13 @@ Reviewed records are in `data/trips.json`; the sanitized responsive images and f
 
 ## Amritsar gallery
 
-The owner approved publication of `/travels/amritsar` with the reviewed Golden Temple night photograph, dated 5 June 2026 in Photos. The full 3024×4032 framing is retained, including the temple and reflection, without cropping, rotation or upscaling. Responsive and full-resolution WebPs are sanitized; the exported HEIC and Photos original remain untouched.
+The owner approved publication of `/gallery/amritsar` with the reviewed Golden Temple night photograph, dated 5 June 2026 in Photos. The full 3024×4032 framing is retained, including the temple and reflection, without cropping, rotation or upscaling. Responsive and full-resolution WebPs are sanitized; the exported HEIC and Photos original remain untouched.
 
 The native pin uses the recorded GPS without replacing it with an inferred temple centre. The popup and photo dialog show Golden Temple and the exact date only, without GPS explanatory text, an external location link or a visible caption. The generic Amritsar basemap includes source data through zoom 13. Approved records are in `data/trips.json`; sanitized responsive and full-resolution copies are in `public/travels/amritsar/`. Original exports and private provenance remain ignored and untouched.
 
 ## Manali gallery
 
-The owner approved publication of `/travels/manali`, which contains the owner-selected AeroPress/snowy-mountain photograph, dated 8 February 2026 in Photos. Recorded GPS reverse-geocodes to Old Manali, Himachal Pradesh, India. The map uses that unchanged captured point; popup and dialog show Old Manali and the exact date only.
+The owner approved publication of `/gallery/manali`, which contains the owner-selected AeroPress/snowy-mountain photograph, dated 8 February 2026 in Photos. Recorded GPS reverse-geocodes to Old Manali, Himachal Pradesh, India. The map uses that unchanged captured point; popup and dialog show Old Manali and the exact date only.
 
 The owner rejected the earlier centered composite: symmetry meant clean lines, not object movement or heavy editing. The selected edit starts again from the original photo and uses only a single global perspective/level correction and an edge crop. The AeroPress remains at its original left-hand position, with about half its width outside the frame, keeping the mountains as the main subject. No compositing, masks, cloning, inpainting, generated content or color restyling is used. The 3173×4798 full-resolution edited copy and responsive WebPs are sanitized. The original HEIC and unedited export remain untouched. Active private provenance and `additions/img-6999/straighten.py` describe this faithful edit; the rejected `composition` artifacts must not be reused.
 
@@ -37,7 +37,7 @@ The gallery uses a separate Manali basemap through zoom 13. Approved records are
 
 - An Effect UI mount (`src/components/trip-map/AttachMap.ts`) hands the map element to MapLibre's own Map, Marker, Popup, NavigationControl and ScaleControl and follows the component's Model (selection, open media, playback time, fit requests). **MapLibre GL 6.18.0** owns rendering, interaction, resource cleanup and reduced-motion behavior. There is no site-built renderer, projection, terrain, orbit controller or animation loop.
 - **Protomaps basemaps 5.7.2** supplies the existing light cartography. Labels are localized to English using upstream English/Latin names; no invented labels. **PMTiles 4.5.0** reads the self-hosted regional archive through its official FileSource.
-- The homepage has no travel map or media section. A native Gallery link in the site header leads to `/travels`; it is omitted when no trips exist. `/travels` and `/travels/[trip]` are map-only. A small map caption shows the month; photo markers and standard library popups show the factual stop date when supplied. Dates without a known day remain month-only. No separate journal, timeline, sidebar or fabricated travel-day numbers. Recorded video tracks are the explicit owner-requested exception to the no-route default; never infer a route between photographs.
+- The homepage has no travel map or media section. A native Gallery link in the site header leads to `/gallery`; it is omitted when no trips exist. `/gallery` and `/travels/[trip]` are map-only. A small map caption shows the month; photo markers and standard library popups show the factual stop date when supplied. Dates without a known day remain month-only. No separate journal, timeline, sidebar or fabricated travel-day numbers. Recorded video tracks are the explicit owner-requested exception to the no-route default; never infer a route between photographs.
 - Approximate place centres are **not captured GPS**. Do not add a route without an owner-approved source. The photo viewer preserves native dialog modality, arrow navigation, Escape, modified-click image links and focus return.
 - Standard zoom/pan/keyboard controls and fit are available. No wheel zoom, touch pinch interception or automatic camera travel. Cooperative gestures preserve single-finger page scrolling. No appearance preference storage or geolocation.
 - A generic poster rendered by the same map library and a native “Photos and dates” disclosure remain usable without JS or when the archive cannot load. The poster contains no personal pins, photographs or dates.
@@ -126,7 +126,7 @@ Review visible privacy details, exact dates, place names, approximate centres an
 
 Taiwan is now staged as an approved record in `data/trips.json`: six photos and three videos. Sanitized responsive and original-quality WebP images and video posters are local static assets. Playback MP4s and sanitized original-quality video copies use content-addressed URLs on the approved public R2 origin, `https://media.akshat.dev`; they are not squeezed below the static-file cap. The parser accepts only that exact HTTPS origin for MP4s, and CSP permits it only for media. Photos, posters and captions remain local-only. Camera originals and private recovery/evidence files remain ignored and are never deployment inputs.
 
-Travel routes are prerendered only with real approved trips or explicit private previews; otherwise `/travels` renders the 404 and trip ids fall through to it. Only approved trips enter the sitemap. An empty approved dataset still omits the gallery and travel routes. Deployment remains a separately approved action.
+Travel routes are prerendered only with real approved trips or explicit private previews; otherwise `/gallery` renders the 404 and trip ids fall through to it. Only approved trips enter the sitemap. An empty approved dataset still omits the gallery and travel routes. Deployment remains a separately approved action.
 
 The private browser suite uses `TRAVEL_PREVIEW_DRAFTS_ONLY=1` alongside `TRAVEL_PREVIEW=1` to test the retained local Taiwan draft independently of its approved counterpart. This mode excludes approved records from the isolated preview export; it is refused outside private-preview mode and in CI. Ordinary previews retain duplicate-ID rejection. Neither the ignored source draft nor production data is rewritten.
 

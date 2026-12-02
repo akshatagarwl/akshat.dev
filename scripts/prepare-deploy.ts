@@ -4,12 +4,17 @@ import { parseTrips } from '../lib/trips';
 
 // Crawler files for the static export, matching what the Next.js export generated.
 const trips = parseTrips(JSON.parse(await readFile('.generated/trips.json', 'utf8'))).filter(trip => !trip.draft);
-const paths = ['', '/tv', '/qin', ...(trips.length ? ['/travels', ...trips.map(trip => `/travels/${trip.id}`)] : [])];
+const paths = ['', '/tv', '/qin', ...(trips.length ? ['/gallery', ...trips.map(trip => `/gallery/${trip.id}`)] : [])];
 await writeFile('out/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${paths.map(path => `<url>\n<loc>https://akshat.dev${path}</loc>\n</url>`).join('\n')}
 </urlset>
 `);
+// The gallery moved from /travels; exact-path redirects keep old links working without touching /travels/... media.
+if (trips.length) {
+  const moved = ['', ...trips.map(trip => `/${trip.id}`)].map(path => `/travels${path} /gallery${path} 301`).join('\n');
+  await writeFile('out/_redirects', `${(await readFile('out/_redirects', 'utf8')).trimEnd()}\n${moved}\n`);
+}
 await writeFile('out/robots.txt', 'User-Agent: *\nAllow: /\n\nSitemap: https://akshat.dev/sitemap.xml\n');
 
 // Preserve the configuration path used by the previous vinext deployment.

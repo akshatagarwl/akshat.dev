@@ -43,7 +43,7 @@ for (const fixture of fixtures) {
       page.on('request', request => {
         if (request.url().endsWith('.pmtiles')) archives.push(new URL(request.url()).pathname);
       });
-      await page.goto(`/travels/${fixture.id}`);
+      await page.goto(`/gallery/${fixture.id}`);
       const region = page.getByRole('region', { name: `${fixture.label} travel map`, exact: true });
       await expect(region).toHaveAttribute('data-renderer', 'maplibre');
       await expect(region.getByRole('button', { name: `Fit ${fixture.label}`, exact: true })).toBeVisible();
