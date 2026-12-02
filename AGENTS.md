@@ -12,4 +12,4 @@ Flowers stay in the empty home scene and desktop margins, never over text. Clean
 
 Run bun run check, bun run build and bun run test. Tests use isolated Chromium/local assets, never the TV or phone. Engine tests also validate trips and render a clearly labeled, unpublished legacy diary fixture. Run bun run test:travel-preview only with local staged drafts; it covers real sanitized media, map/scroll behavior, the modal, accessibility and publication isolation. Do not run default and private builds concurrently. bun run render:garden reproduces local static flower images. Pin dependencies and preserve the lockfile.
 
-Use Conventional Commits. Production deployment and shared history replacement require explicit approval; pushing master deploys production. Keep private recovery backups and the original working tree until approved.
+Use Conventional Commits. Production deployment and shared history replacement require explicit approval; pushing master does not deploy (see README Deployment). Keep private recovery backups and the original working tree until approved.
