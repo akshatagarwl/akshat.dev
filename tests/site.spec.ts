@@ -5,6 +5,7 @@ import projects from '../data/projects.json' with { type: 'json' };
 import links from '../data/links.json' with { type: 'json' };
 import tripsData from '../data/trips.json' with { type: 'json' };
 import { parseTrips, tripMedia } from '../lib/trips';
+import { boxOf, defined } from './support';
 
 const approvedTrips = parseTrips(tripsData);
 
@@ -92,18 +93,19 @@ test('Gallery navigation works by keyboard and keeps trips off the homepage', as
     await expect(page.locator(`.trip-cover[href="/travels/${trip.id}"]`)).toHaveText(trip.title);
   }
   await page.locator('.trip-cover').first().click();
-  await expect(page).toHaveURL(`/travels/${approvedTrips[0].id}`);
-  await expect(page.getByRole('region', { name: `${approvedTrips[0].title} travel map`, exact: true })).toBeVisible();
+  const firstTrip = defined(approvedTrips[0]);
+  await expect(page).toHaveURL(`/travels/${firstTrip.id}`);
+  await expect(page.getByRole('region', { name: `${firstTrip.title} travel map`, exact: true })).toBeVisible();
 });
 
 test('Taiwan previews honor selected captions, the bridge label and the repair-photo crop', async ({ page }) => {
   const taiwan = approvedTrips.find(trip => trip.id === 'taiwan');
   test.skip(!taiwan, 'No approved Taiwan trip.');
-  const items = tripMedia(taiwan!);
+  const items = tripMedia(defined(taiwan));
   await page.goto('/travels/taiwan');
   const region = page.getByRole('region', { name: 'Taiwan travel map', exact: true });
   await expect(region.locator('.map-strip-card')).toHaveCount(items.length);
-  const first = region.locator(`.map-strip-card[data-media-id="${items[0].id}"]`);
+  const first = region.locator(`.map-strip-card[data-media-id="${defined(items[0]).id}"]`);
   await first.focus();
   await first.press('Enter');
   await first.press('Enter');
@@ -134,9 +136,9 @@ test('Taiwan previews honor selected captions, the bridge label and the repair-p
 test('published Bali keeps exact dates, reviewed framing and only the recorded temple pin', async ({ page }) => {
   const bali = approvedTrips.find(trip => trip.id === 'bali');
   test.skip(!bali, 'No approved Bali trip.');
-  const items = tripMedia(bali!);
-  const temple = items.find(item => item.id === 'bali-temple')!;
-  const mountain = items.find(item => item.id === 'bali-mountain')!;
+  const items = tripMedia(defined(bali));
+  const temple = defined(items.find(item => item.id === 'bali-temple'));
+  const mountain = defined(items.find(item => item.id === 'bali-mountain'));
   expect(temple.date).toBe('2026-05-30');
   expect(mountain.date).toBe('2026-05-27');
   expect(temple.place).toBe('Pura Penataran Agung Lempuyang');
@@ -176,8 +178,8 @@ test('published Bali keeps exact dates, reviewed framing and only the recorded t
 test('published regional photo popups contain only the place and date', async ({ page }) => {
   test.setTimeout(60_000);
   for (const id of ['bali', 'siquijor', 'amritsar', 'manali']) {
-    const trip = approvedTrips.find(item => item.id === id)!;
-    const item = tripMedia(trip).find(media => media.gps)!;
+    const trip = defined(approvedTrips.find(item => item.id === id));
+    const item = defined(tripMedia(trip).find(media => media.gps));
     await page.goto(`/travels/${id}`);
     const region = page.getByRole('region', { name: `${trip.title} travel map`, exact: true });
     await expect(region).toHaveAttribute('data-renderer', 'maplibre', { timeout: 15_000 });
@@ -210,10 +212,10 @@ test('gallery maps align with the shared site column at every screen width', asy
     await page.setViewportSize({ width, height: 900 });
     for (const route of ['/travels', '/travels/taiwan']) {
       await page.goto(route);
-      const header = (await page.locator('.site-header').boundingBox())!;
+      const header = (await boxOf(page.locator('.site-header')));
       await expect(page.locator('.trip-map')).toHaveCount(route === '/travels' ? approvedTrips.length : 1);
       for (const mapElement of await page.locator('.trip-map').all()) {
-        const map = (await mapElement.boundingBox())!;
+        const map = (await boxOf(mapElement));
         expect(map.x).toBeCloseTo(header.x, 0);
         expect(map.width).toBeCloseTo(header.width, 0);
         expect(map.width).toBeLessThanOrEqual(640);
@@ -245,7 +247,7 @@ test('dialog gutters do not dismiss media, but the backdrop does', async ({ page
   await first.press('Enter');
   await first.press('Enter');
   const dialog = page.getByRole('dialog');
-  const box = (await dialog.boundingBox())!;
+  const box = (await boxOf(dialog));
   await page.mouse.click(box.x + 4, box.y + 40);
   await expect(dialog).toBeVisible();
   await page.mouse.click(box.x - 5, box.y + 40);
@@ -315,18 +317,18 @@ test('blocked storage leaves the site usable', async ({ page }) => {
   await page.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }); });
   await ready(page);
   await page.locator('#links summary').click();
-  await expect(page.locator(`#links a[href="${links.at(-1)!.url}"]`)).toBeVisible();
+  await expect(page.locator(`#links a[href="${defined(links.at(-1)).url}"]`)).toBeVisible();
 });
 
 test('no JavaScript retains flowers, the reading disclosure and complete notes', async ({ browser, baseURL }) => {
-  const context = await browser.newContext({ javaScriptEnabled: false, baseURL });
+  const context = await browser.newContext({ javaScriptEnabled: false, ...(baseURL === undefined ? {} : { baseURL }) });
   const page = await context.newPage();
   await page.goto('/');
   await expect(page.getByRole('button')).toHaveCount(0);
   await expect(page.locator('.garden-main .garden-fallback')).toBeVisible();
   expect(await page.locator('.garden-main img').evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
   await page.locator('#links summary').click();
-  await expect(page.locator(`#links a[href="${links.at(-1)!.url}"]`)).toBeVisible();
+  await expect(page.locator(`#links a[href="${defined(links.at(-1)).url}"]`)).toBeVisible();
   await approvedFallback(page);
   await expect(page.locator('.roadside-scene')).toHaveCount(0);
   await diaryFixture(page);
@@ -355,19 +357,19 @@ test('Seedbed flowers bloom in many colors and sleep after leaving', async ({ pa
   await page.addInitScript(() => {
     const original = CanvasRenderingContext2D.prototype.drawImage;
     CanvasRenderingContext2D.prototype.drawImage = function (...args: unknown[]) {
-      this.canvas.dataset.draws = String(Number(this.canvas.dataset.draws || 0) + 1);
+      this.canvas.dataset['draws'] = String(Number(this.canvas.dataset['draws'] || 0) + 1);
       return Reflect.apply(original, this, args);
     };
   });
   await ready(page);
   const canvas = page.locator('.garden-main canvas');
-  const box = (await canvas.boundingBox())!;
+  const box = (await boxOf(canvas));
   await page.mouse.move(box.x + box.width / 2, box.y + box.height * .65);
   await expect.poll(() => canvas.evaluate((element: HTMLCanvasElement) => {
-    const pixels = element.getContext('2d')!.getImageData(0, 0, element.width, element.height).data;
+    const pixels = element.getContext('2d')?.getImageData(0, 0, element.width, element.height).data ?? new Uint8ClampedArray();
     const buckets = new Set<number>();
     for (let i = 0; i < pixels.length; i += 16) {
-      const r = pixels[i], g = pixels[i + 1], b = pixels[i + 2];
+      const r = pixels[i] ?? 0, g = pixels[i + 1] ?? 0, b = pixels[i + 2] ?? 0;
       if (Math.max(r, g, b) - Math.min(r, g, b) > 45 && Math.max(r, g, b) > 150) buckets.add((Math.round(r / 24) << 8) + (Math.round(g / 24) << 4) + Math.round(b / 24));
     }
     return buckets.size;
@@ -391,7 +393,7 @@ test('touch retains native scrolling', async ({ page }) => {
   expect(await page.locator('.garden-main canvas').evaluate(el => getComputedStyle(el).touchAction)).toBe('pan-y');
   const session = await page.context().newCDPSession(page);
   await session.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
-  const box = (await page.locator('.garden-main').boundingBox())!;
+  const box = (await boxOf(page.locator('.garden-main')));
   const x = Math.round(box.x + box.width / 2), y = Math.round(box.y + 120);
   try {
     await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 1 }] });
@@ -429,8 +431,8 @@ test('bicycle follows native scrolling, reverses, and becomes still for reduced 
   const before = await distance();
   await page.locator('#travels').evaluate(el => window.scrollTo(0, el.getBoundingClientRect().top + scrollY + 100));
   await expect.poll(distance).toBeGreaterThan(before + 20);
-  const roadBox = (await page.locator('.roadside-drawing').boundingBox())!;
-  const bikeBox = (await bike.boundingBox())!;
+  const roadBox = (await boxOf(page.locator('.roadside-drawing')));
+  const bikeBox = (await boxOf(bike));
   expect(bikeBox.x).toBeGreaterThan(roadBox.x - 30);
   expect(bikeBox.x).toBeLessThan(roadBox.x + roadBox.width + 30);
   expect(bikeBox.y).toBeGreaterThan(roadBox.y - 40);
@@ -449,17 +451,17 @@ test('a long diary pins the landscape while normal scrolling advances the bicycl
   const top = await page.locator('#travels').evaluate(el => el.getBoundingClientRect().top + scrollY);
   await page.evaluate(y => scrollTo(0, y), top + 160);
   const scene = page.locator('.roadside-scene');
-  await expect.poll(async () => Math.abs((await scene.boundingBox())!.y)).toBeLessThan(2);
+  await expect.poll(async () => Math.abs((await boxOf(scene)).y)).toBeLessThan(2);
   const before = await page.locator('.road-bicycle').evaluate(el => parseFloat(getComputedStyle(el).offsetDistance));
-  const proseY = (await page.locator('.diary-content').first().boundingBox())!.y;
+  const proseY = (await boxOf(page.locator('.diary-content').first())).y;
   await page.evaluate(() => scrollBy(0, 180));
   await expect.poll(() => page.locator('.road-bicycle').evaluate(el => parseFloat(getComputedStyle(el).offsetDistance))).toBeGreaterThan(before + 1);
-  expect(Math.abs((await scene.boundingBox())!.y)).toBeLessThan(2);
-  expect((await page.locator('.diary-content').first().boundingBox())!.y).toBeLessThan(proseY - 150);
+  expect(Math.abs((await boxOf(scene)).y)).toBeLessThan(2);
+  expect((await boxOf(page.locator('.diary-content').first())).y).toBeLessThan(proseY - 150);
   const photos = page.getByRole('region', { name: 'Photos from Coast page' });
   await photos.focus();
-  const photoBox = (await photos.boundingBox())!;
-  const sceneBox = (await scene.boundingBox())!;
+  const photoBox = (await boxOf(photos));
+  const sceneBox = (await boxOf(scene));
   expect(photoBox.y).toBeGreaterThanOrEqual(sceneBox.y + sceneBox.height - 2);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   expect(await scene.evaluate(el => getComputedStyle(el).position)).toBe('relative');
@@ -485,7 +487,7 @@ test('diary fixture has visible prose, native photo scrolling and no invented li
   const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
   expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
   await page.setViewportSize(testInfo.project.name === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
-  await photos.evaluate(el => (el as HTMLElement).blur());
+  await photos.evaluate((el: HTMLElement) => el.blur());
   await page.evaluate(() => scrollTo(0, 0));
   await page.screenshot({ path: `test-results/diary-fixture-${testInfo.project.name}.jpg`, fullPage: true });
 });
@@ -496,7 +498,7 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
   expect(home.headers()['x-content-type-options']).toBe('nosniff');
   expect(home.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
   const redirect = await request.get('/links', { maxRedirects: 0 });
-  expect(redirect.status()).toBe(301); expect(redirect.headers().location).toBe('/#links');
+  expect(redirect.status()).toBe(301); expect(redirect.headers()['location']).toBe('/#links');
   expect((await request.get('/sitemap.xml')).status()).toBe(200);
   expect((await request.get('/robots.txt')).status()).toBe(200);
   expect((await request.get('/not-a-real-page')).status()).toBe(404);

@@ -1,11 +1,9 @@
 node_modules/
 dist/
 .astro/
-.next/
 out/
 .generated/
 public/travels/preview/
-next-env.d.ts
 *.tsbuildinfo
 .wrangler/
 test-results/
@@ -15,3 +13,4 @@ playwright-report/
 !.env.example
 .DS_Store
 *.log
+.shots/

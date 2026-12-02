@@ -112,7 +112,7 @@ test('isolation still validates approved records', () => fixture(async root => {
   try {
     for (const invalid of [[{ id: 'broken' }], [trip(true)]]) {
       await writeFile(path, JSON.stringify(invalid));
-      await assert.rejects(prepare(root, isolated), /Trips need unique|Drafts\/preview assets/);
+      await assert.rejects(prepare(root, isolated), /Missing key|Drafts\/preview assets/);
     }
   } finally {
     await writeFile(path, previous);

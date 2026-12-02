@@ -1,15 +1,28 @@
+import { Schema } from 'effect';
 import { mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
+import { parseTrips } from '../lib/trips';
+
+// Crawler files for the static export, matching what the Next.js export generated.
+const trips = parseTrips(JSON.parse(await readFile('.generated/trips.json', 'utf8'))).filter(trip => !trip.draft);
+const paths = ['', '/tv', '/qin', ...(trips.length ? ['/travels', ...trips.map(trip => `/travels/${trip.id}`)] : [])];
+await writeFile('out/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${paths.map(path => `<url>\n<loc>https://akshat.dev${path}</loc>\n</url>`).join('\n')}
+</urlset>
+`);
+await writeFile('out/robots.txt', 'User-Agent: *\nAllow: /\n\nSitemap: https://akshat.dev/sitemap.xml\n');
 
 // Preserve the configuration path used by the previous vinext deployment.
 // Both the root config and this alias publish the same static out/ directory.
-const config = Bun.JSONC.parse(await readFile('wrangler.jsonc', 'utf8'));
+const Config = Schema.StructWithRest(Schema.Struct({ assets: Schema.Record(Schema.String, Schema.Unknown) }), [Schema.Record(Schema.String, Schema.Unknown)]);
+const config = Schema.decodeUnknownSync(Config)(Bun.JSONC.parse(await readFile('wrangler.jsonc', 'utf8')));
 await mkdir('dist/server', { recursive: true });
 await writeFile('dist/server/wrangler.json', JSON.stringify({
   ...config,
   $schema: '../../node_modules/wrangler/config-schema.json',
   assets: { ...config.assets, directory: '../../out' },
 }, null, 2) + '\n');
-if (process.env.TRAVEL_PREVIEW === '1') {
+if (process.env['TRAVEL_PREVIEW'] === '1') {
   // The production Wrangler config can never pick up a private preview by accident.
   await mkdir('.generated', { recursive: true });
   await rm('.generated/travel-export', { recursive: true, force: true });

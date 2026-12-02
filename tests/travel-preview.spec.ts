@@ -3,6 +3,7 @@ import AxeBuilder from '@axe-core/playwright';
 import sharp from 'sharp';
 import { existsSync, readFileSync } from 'node:fs';
 import { parseTrips, tripMedia, videoPosition } from '../lib/trips';
+import { boxOf, defined } from './support';
 import { execFileSync, spawnSync } from 'node:child_process';
 
 const trip = '/travels/taiwan';
@@ -53,7 +54,7 @@ test('maintained MapLibre component is the only travel surface and dates are vis
   await expect(page.locator('.map-strip-card')).toHaveCount(mediaCount);
   await expect(page.locator('.map-cluster-marker, .map-stack-count, .map-card-stack, .map-card-leader')).toHaveCount(0);
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
-  expect((await page.locator('.trip-map-stage').boundingBox())!.height).toBeGreaterThan(page.viewportSize()!.height / 2);
+  expect((await boxOf(page.locator('.trip-map-stage'))).height).toBeGreaterThan(defined(page.viewportSize()).height / 2);
   expect(external).toEqual([]); expect(errors).toEqual([]); expect(failures).toEqual([]);
 });
 
@@ -62,7 +63,7 @@ test('chronological polaroids fit a desktop row or a bounded swipe strip without
   const cards = page.locator('.map-strip-card');
   await expect(cards).toHaveCount(mediaCount);
   await expect(page.locator('[data-overlapping="true"]')).toHaveCount(0);
-  const stage = (await page.locator('.trip-map-stage').boundingBox())!;
+  const stage = (await boxOf(page.locator('.trip-map-stage')));
   const stripFits = await page.locator('.map-media-strip').evaluate(element => element.scrollWidth <= element.clientWidth);
   const rectangles = await page.locator('.map-polaroid').evaluateAll(elements =>
     elements.map(element => {
@@ -89,7 +90,7 @@ test('chronological polaroids fit a desktop row or a bounded swipe strip without
   }
   const dates = await cards.locator('time').evaluateAll(elements => elements.map(element => element.getAttribute('datetime')));
   expect(dates).toEqual([...dates].sort());
-  const stripBox = (await page.locator('.map-media-strip').boundingBox())!;
+  const stripBox = (await boxOf(page.locator('.map-media-strip')));
   expect(stripBox.x).toBeGreaterThanOrEqual(stage.x);
   expect(stripBox.x + stripBox.width).toBeLessThanOrEqual(stage.x + stage.width);
   for (const date of await cards.locator('time').all()) {
@@ -101,15 +102,15 @@ test('chronological polaroids fit a desktop row or a bounded swipe strip without
   if (!stripFits) {
     await cards.last().focus();
     await expect(cards.last()).toBeInViewport({ ratio: 1 });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(defined(page.viewportSize()).width);
   }
 });
 
 test('each pin matches its original GPS exactly, not its stop; one zoom separates nearby pins', async ({ page }) => {
   test.setTimeout(90_000);
-  const sources = JSON.parse(readFileSync('.generated/travel-draft/verify/polaroid/gps-sources.json', 'utf8'));
+  const sources: Record<string, { source: string; gps: number[] }> = JSON.parse(readFileSync('.generated/travel-draft/verify/polaroid/gps-sources.json', 'utf8'));
   const expected = new Map<string, number[]>();
-  for (const [id, evidence] of Object.entries(sources) as [string, { source: string; gps: number[] }][]) {
+  for (const [id, evidence] of Object.entries(sources)) {
     const telemetry = id === 'coast-ride';
     const args = telemetry ? ['-ee', '-G3', '-SampleTime'] : [];
     const record = JSON.parse(execFileSync('exiftool', [
@@ -130,8 +131,8 @@ test('each pin matches its original GPS exactly, not its stop; one zoom separate
     await expect(card(page, id)).toBeVisible();
   }
   const distance = async () => {
-    const first = (await pin(page, 'train').boundingBox())!;
-    const second = (await pin(page, 'hualien-north').boundingBox())!;
+    const first = (await boxOf(pin(page, 'train')));
+    const second = (await boxOf(pin(page, 'hualien-north')));
     return Math.hypot(first.x - second.x, first.y - second.y);
   };
   const original = await distance();
@@ -159,8 +160,8 @@ test('strip and exact pins link both ways, keyboard steps and a second activatio
   await page.getByRole('button', { name: 'Fit Taiwan' }).click();
   await pin(page, 'jiufen').click();
   await expect(card(page, 'jiufen')).toHaveAttribute('aria-pressed', 'true');
-  const item = (await card(page, 'jiufen').boundingBox())!;
-  const strip = (await page.locator('.map-media-strip').boundingBox())!;
+  const item = (await boxOf(card(page, 'jiufen')));
+  const strip = (await boxOf(page.locator('.map-media-strip')));
   expect(item.x).toBeGreaterThanOrEqual(strip.x);
   expect(item.x + item.width).toBeLessThanOrEqual(strip.x + strip.width);
   await card(page, 'jiufen').press('Enter');
@@ -169,9 +170,9 @@ test('strip and exact pins link both ways, keyboard steps and a second activatio
 
 test('arrow keys navigate every photo and video in strip order in both directions', async ({ page }) => {
   await ready(page);
-  const sequence = tripMedia(parseTrips([draft])[0]);
+  const sequence = tripMedia(defined(parseTrips([draft])[0]));
   const assertItem = async (index: number) => {
-    const item = sequence[index];
+    const item = defined(sequence[index]);
     const panel = page.getByRole('dialog');
     await expect(panel).toBeVisible();
     const description = item.kind === 'photo' ? item.media.caption ?? item.media.alt : item.media.title;
@@ -193,14 +194,14 @@ test('arrow keys navigate every photo and video in strip order in both direction
       await expect(panel.locator('figure img')).toHaveAttribute('alt', item.media.alt);
     }
   };
-  await openMedia(page, sequence[0].id);
+  await openMedia(page, defined(sequence[0]).id);
   const dialog = page.getByRole('dialog');
   const camera = page.locator('.maplibregl-canvas');
   const initialCamera = await camera.getAttribute('data-camera');
   await dialog.evaluate((element: HTMLDialogElement) => {
-    element.dataset.closeCount = '0';
+    element.dataset['closeCount'] = '0';
     element.addEventListener('close', () => {
-      element.dataset.closeCount = String(Number(element.dataset.closeCount) + 1);
+      element.dataset['closeCount'] = String(Number(element.dataset['closeCount']) + 1);
     });
   });
   await assertItem(0);
@@ -213,10 +214,10 @@ test('arrow keys navigate every photo and video in strip order in both direction
     await assertItem(index);
   }
   await expect(dialog).toHaveAttribute('data-close-count', '0');
-  await expect(camera).toHaveAttribute('data-camera', initialCamera!);
+  await expect(camera).toHaveAttribute('data-camera', defined(initialCamera));
   await page.keyboard.press('Escape');
   await expect(dialog).not.toBeVisible();
-  await expect(card(page, sequence[0].id)).toBeFocused();
+  await expect(card(page, defined(sequence[0]).id)).toBeFocused();
 });
 
 test('media navigation stops outgoing video while native video arrows retain their controls', async ({ page }) => {
@@ -225,10 +226,10 @@ test('media navigation stops outgoing video while native video arrows retain the
   const video = page.locator('video');
   await video.evaluate((element: HTMLVideoElement) => element.play());
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime)).toBeGreaterThan(.2);
-  const outgoing = (await video.elementHandle())!;
+  const outgoing = defined(await video.elementHandle());
   await video.focus();
   await page.keyboard.press('ArrowRight');
-  const coast = tripMedia(parseTrips([draft])[0]).find(item => item.id === 'coast-ride')!;
+  const coast = defined(tripMedia(defined(parseTrips([draft])[0])).find(item => item.id === 'coast-ride'));
   await expect(video).toHaveAttribute('aria-label', coast.kind === 'video' ? coast.media.title : '');
   await page.locator('.video-viewer').getByRole('button', { name: 'next', exact: true }).click();
   await expect(page.getByRole('dialog')).toBeVisible();
@@ -248,7 +249,7 @@ test('playback failures offer the original file without choosing a reduced-quali
   await panel.locator('video').dispatchEvent('error');
   await expect(panel.locator('p[aria-live="polite"]')).toContainText('compatible player');
   await expect(panel.getByRole('link', { name: 'original', exact: true })).toHaveAttribute('href', /original.*\.mp4$/);
-  await expect(panel.locator('video')).toHaveAttribute('src', source!);
+  await expect(panel.locator('video')).toHaveAttribute('src', defined(source));
 });
 
 test('swiping the native strip selects a card and its exact pin', async ({ browser }) => {
@@ -257,7 +258,7 @@ test('swiping the native strip selects a card and its exact pin', async ({ brows
   await page.goto('http://127.0.0.1:4323' + trip);
   await expect(page.locator('.trip-map')).toHaveAttribute('data-renderer', 'maplibre');
   const strip = page.locator('.map-media-strip');
-  const box = (await strip.boundingBox())!;
+  const box = (await boxOf(strip));
   const session = await context.newCDPSession(page);
   const start = { x: box.x + box.width - 40, y: box.y + box.height / 2 };
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [start] });
@@ -268,7 +269,7 @@ test('swiping the native strip selects a card and its exact pin', async ({ brows
   await expect.poll(() => strip.evaluate(element => element.scrollLeft)).toBeGreaterThan(100);
   const selected = page.locator('.map-strip-card[aria-pressed="true"]');
   await expect(selected).toHaveCount(1);
-  await expect(pin(page, (await selected.getAttribute('data-media-id'))!)).toHaveAttribute('aria-pressed', 'true');
+  await expect(pin(page, defined(await selected.getAttribute('data-media-id')))).toHaveAttribute('aria-pressed', 'true');
   await context.close();
 });
 
@@ -280,20 +281,21 @@ test('deliberate location changes animate, but reduced motion jumps directly', a
     const camera = page.locator('.maplibregl-canvas');
     const before = await camera.getAttribute('data-camera');
     await marker.evaluate(element => {
-      const target = element.parentElement!;
+      const target = element.parentElement;
+      if (!target) throw new Error('The pin has no MapLibre marker.');
       const samples = new Set([target.style.transform]);
-      target.dataset.cameraSamples = JSON.stringify([...samples]);
+      target.dataset['cameraSamples'] = JSON.stringify([...samples]);
       new MutationObserver(() => {
         samples.add(target.style.transform);
-        target.dataset.cameraSamples = JSON.stringify([...samples]);
+        target.dataset['cameraSamples'] = JSON.stringify([...samples]);
       }).observe(target, { attributes: true, attributeFilter: ['style'] });
     });
     await card(page, 'hualien-north').focus();
     await card(page, 'hualien-north').press('Enter');
-    await expect(camera).not.toHaveAttribute('data-camera', before!);
+    await expect(camera).not.toHaveAttribute('data-camera', defined(before));
     await expect(camera).toHaveAttribute('data-camera-moving', 'false');
     const count = await marker.evaluate(element =>
-      JSON.parse(element.parentElement!.dataset.cameraSamples!).length);
+      JSON.parse(element.parentElement?.dataset['cameraSamples'] ?? '[]').length);
     if (reducedMotion === 'reduce') expect(count).toBeLessThanOrEqual(2);
     else expect(count).toBeGreaterThan(2);
     await expect(marker).toHaveAttribute('aria-pressed', 'true');
@@ -305,11 +307,11 @@ test('native map controls zoom, fit and keyboard pan; wheel still scrolls the pa
   const camera = page.locator('.maplibregl-canvas');
   const start = await camera.getAttribute('data-camera');
   await page.getByRole('button', { name: 'Zoom in', exact: true }).click();
-  await expect(camera).not.toHaveAttribute('data-camera', start!);
+  await expect(camera).not.toHaveAttribute('data-camera', defined(start));
   await page.getByRole('button', { name: 'Fit Taiwan' }).click();
-  await expect(camera).toHaveAttribute('data-camera', start!);
+  await expect(camera).toHaveAttribute('data-camera', defined(start));
   await camera.focus(); await page.keyboard.press('ArrowRight');
-  await expect(camera).not.toHaveAttribute('data-camera', start!);
+  await expect(camera).not.toHaveAttribute('data-camera', defined(start));
   await page.getByRole('button', { name: 'Fit Taiwan' }).click();
   await page.locator('.maplibregl-canvas').hover({ position: { x: 10, y: 200 } });
   const before = await page.evaluate(() => scrollY);
@@ -322,7 +324,7 @@ test('one-finger touch over the standard map scrolls the page', async ({ browser
   const page = await context.newPage();
   await page.goto('http://127.0.0.1:4323' + trip);
   await expect(page.locator('.trip-map')).toHaveAttribute('data-renderer', 'maplibre');
-  const box = (await page.locator('.maplibregl-canvas').boundingBox())!;
+  const box = (await boxOf(page.locator('.maplibregl-canvas')));
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   const session = await context.newCDPSession(page);
   await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
@@ -358,7 +360,7 @@ test('no JavaScript keeps the real map poster and dated native image links', asy
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage(); await page.goto('http://127.0.0.1:4323' + trip);
   await expect(page.locator('.map-poster')).toBeVisible();
-  await expect.poll(() => page.locator('.map-poster').evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(500);
+  await expect.poll(() => page.locator('.map-poster').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(500);
   await page.getByText('Media and dates', { exact: true }).click();
   await expect(page.locator('.map-static-photos a')).toHaveCount(mediaCount);
   await expect(page.locator('.map-static-photos time')).not.toHaveCount(0);
@@ -379,8 +381,8 @@ test('missing basemap falls back to the existing-renderer poster, not custom geo
 
 test('real WebGL context loss returns to the generic poster and native photo links', async ({ page }) => {
   await ready(page);
-  expect(await page.locator('.maplibregl-canvas').evaluate(canvas => {
-    const gl = (canvas as HTMLCanvasElement).getContext('webgl2');
+  expect(await page.locator('.maplibregl-canvas').evaluate((canvas: HTMLCanvasElement) => {
+    const gl = canvas.getContext('webgl2');
     const extension = gl?.getExtension('WEBGL_lose_context');
     if (!extension) return false;
     extension.loseContext(); return true;
@@ -433,23 +435,23 @@ test('video is click-to-play, decodes real frames, and stops on close', async ({
   const dialog = page.locator('.video-viewer'), video = dialog.locator('video');
   await expect(dialog).toBeVisible(); await expect(dialog.locator('time')).toHaveText('15 Oct 2026');
   await expect(dialog.locator('.media-description')).toHaveText('A coastal road with palm trees, mountains and the sea in Taiwan.');
-  await expect(video).toHaveAttribute('data-player', 'react-player');
+  await expect(video).toHaveAttribute('data-player', 'native');
   await expect(video).toHaveAttribute('poster', /\.webp$/);
   await expect(video).toHaveAttribute('preload', 'none');
-  expect(await video.evaluate(v => (v as HTMLVideoElement).autoplay)).toBe(false);
-  expect(await video.evaluate(v => (v as HTMLVideoElement).paused)).toBe(true);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.autoplay)).toBe(false);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
   expect(requests).toEqual([]);
-  await video.evaluate(element => { (element as HTMLVideoElement).muted = true; });
+  await video.evaluate((element: HTMLVideoElement) => { element.muted = true; });
   await video.focus(); await page.keyboard.press('Space');
-  await expect.poll(() => video.evaluate(v => (v as HTMLVideoElement).currentTime)).toBeGreaterThan(0.3);
-  expect(await video.evaluate(v => (v as HTMLVideoElement).getVideoPlaybackQuality().totalVideoFrames)).toBeGreaterThan(0);
-  expect(await video.evaluate(v => (v as HTMLVideoElement).duration)).toBeGreaterThan(173);
+  await expect.poll(() => video.evaluate((v: HTMLVideoElement) => v.currentTime)).toBeGreaterThan(0.3);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.getVideoPlaybackQuality().totalVideoFrames)).toBeGreaterThan(0);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.duration)).toBeGreaterThan(173);
   const handle = await video.elementHandle();
   await page.keyboard.press('Escape'); await expect(dialog).not.toBeVisible();
   await expect(page.locator('video')).toHaveCount(0);
-  expect(await handle!.evaluate(v => (v as HTMLVideoElement).paused)).toBe(true);
+  expect(await defined(handle).evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
   await expect(card(page, 'coast-ride')).toBeFocused();
-  await expect(cameraReference).toHaveAttribute('data-camera', originalView!);
+  await expect(cameraReference).toHaveAttribute('data-camera', defined(originalView));
 });
 
 test('high-quality video preserves frame rate and strips embedded sensitive metadata', async () => {
@@ -476,19 +478,19 @@ test('recorded GPS follows playback and seeking without moving the camera or req
   const track = draft[0].stops.find((s: { id: string }) => s.id === 'east-coast').videos[0].track;
   await expect(marker).toBeVisible();
   await expect.poll(async () => {
-    const dot = (await marker.boundingBox())!, panel = (await page.locator('.video-viewer').boundingBox())!;
+    const dot = (await boxOf(marker)), panel = (await boxOf(page.locator('.video-viewer')));
     return dot.y + dot.height <= panel.y || dot.x >= panel.x + panel.width;
   }).toBe(true);
   const first = await marker.getAttribute('data-latitude');
   const cameraReference = page.locator('.maplibregl-canvas');
   const before = await cameraReference.getAttribute('data-camera');
-  await video.evaluate(async element => { const v = element as HTMLVideoElement; v.muted = true; await v.play(); v.pause(); v.currentTime = 90; });
-  await expect.poll(async () => Number(await marker.getAttribute('data-latitude'))).toBeCloseTo(videoPosition(track, 90)![1], 6);
-  await expect(marker).not.toHaveAttribute('data-latitude', first!);
-  await expect(cameraReference).toHaveAttribute('data-camera', before!);
-  const dot = (await marker.boundingBox())!, panel = (await page.locator('.video-viewer').boundingBox())!;
+  await video.evaluate(async (v: HTMLVideoElement) => { v.muted = true; await v.play(); v.pause(); v.currentTime = 90; });
+  await expect.poll(async () => Number(await marker.getAttribute('data-latitude'))).toBeCloseTo(defined(videoPosition(track, 90))[1], 6);
+  await expect(marker).not.toHaveAttribute('data-latitude', defined(first));
+  await expect(cameraReference).toHaveAttribute('data-camera', defined(before));
+  const dot = (await boxOf(marker)), panel = (await boxOf(page.locator('.video-viewer')));
   expect(dot.y + dot.height <= panel.y || dot.x >= panel.x + panel.width).toBe(true);
-  expect(await video.evaluate(v => (v as HTMLVideoElement).paused)).toBe(true);
+  expect(await video.evaluate((v: HTMLVideoElement) => v.paused)).toBe(true);
   await expect(page.locator('.video-position-status')).toHaveText('GPS');
   await page.locator('.video-viewer').getByRole('button', { name: 'close' }).click();
   await expect(marker).toHaveCount(0);
@@ -512,12 +514,11 @@ test('every compatible clip decodes and full-resolution photos have no private m
       await ready(page);
       await openMedia(page, clip.id);
       const video = page.locator('video');
-      await video.evaluate(async element => {
-        const player = element as HTMLVideoElement;
+      await video.evaluate(async (player: HTMLVideoElement) => {
         player.muted = true;
         await player.play();
       });
-      await expect.poll(() => video.evaluate(element => (element as HTMLVideoElement).getVideoPlaybackQuality().totalVideoFrames)).toBeGreaterThan(0);
+      await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.getVideoPlaybackQuality().totalVideoFrames)).toBeGreaterThan(0);
       await page.screenshot({ path: `.generated/travel-draft/verify/video-${clip.id}-${test.info().project.name}.png` });
       await page.locator('.video-viewer').getByRole('button', { name: 'close' }).click();
     }
@@ -548,9 +549,9 @@ test('map and individual media UI remain accessible and fit narrow screens', asy
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
       await expect(taiwan.locator('.map-strip-card')).toHaveCount(mediaCount);
       await expect(taiwan.locator('[data-overlapping="true"]')).toHaveCount(0);
-      const stage = (await taiwan.locator('.trip-map-stage').boundingBox())!;
+      const stage = (await boxOf(taiwan.locator('.trip-map-stage')));
       for (const item of await taiwan.locator('.map-polaroid').all()) {
-        const rectangle = (await item.boundingBox())!;
+        const rectangle = (await boxOf(item));
         if (stage.width >= 1050) {
           expect(rectangle.x).toBeGreaterThanOrEqual(stage.x);
           expect(rectangle.x + rectangle.width).toBeLessThanOrEqual(stage.x + stage.width);
@@ -586,12 +587,12 @@ test.describe('private Bali gallery', () => {
     await expect(card(page, 'bali-temple').locator('time')).toHaveAttribute('datetime', '2026-05-30');
     await expect(card(page, 'bali-temple').locator('time')).toHaveText('30 May 2026');
     await expect(region.locator('.map-exact-pin')).toHaveCount(1);
-    const temple = tripMedia(bali!).find(item => item.id === 'bali-temple')!;
+    const temple = defined(tripMedia(defined(bali)).find(item => item.id === 'bali-temple'));
     expect(temple.gps).toBeDefined();
     const marker = pin(page, 'bali-temple');
     expect([Number(await marker.getAttribute('data-longitude')), Number(await marker.getAttribute('data-latitude'))])
       .toEqual(temple.gps);
-    expect(tripMedia(bali!).find(item => item.id === 'bali-mountain')!.gps).toBeUndefined();
+    expect(tripMedia(defined(bali)).find(item => item.id === 'bali-mountain')?.gps).toBeUndefined();
     await expect(pin(page, 'bali-mountain')).toHaveCount(0);
     await expect(card(page, 'bali-mountain')).toBeVisible();
     await expect(card(page, 'bali-mountain')).toHaveAttribute('aria-pressed', 'false');
@@ -620,10 +621,10 @@ test.describe('private Bali gallery', () => {
     await popup.getByRole('button', { name: 'Close popup', exact: true }).click();
     await expect(popup).toHaveCount(0);
     await expect(pin(page, 'bali-temple')).toHaveAttribute('aria-pressed', 'false');
-    await expect(camera).toHaveAttribute('data-camera', before!);
+    await expect(camera).toHaveAttribute('data-camera', defined(before));
     await pin(page, 'bali-temple').click();
     await expect(popup).toBeVisible();
-    await expect(camera).toHaveAttribute('data-camera', before!);
+    await expect(camera).toHaveAttribute('data-camera', defined(before));
   });
 
   test('Bali full-resolution crops and every preview are sanitized without upscaling', async ({ request }) => {
@@ -657,9 +658,9 @@ test.describe('private Bali gallery', () => {
     const dialog = region.getByRole('dialog');
     await expect(dialog).toBeVisible();
     await dialog.evaluate((element: HTMLDialogElement) => {
-      element.dataset.closeCount = '0';
+      element.dataset['closeCount'] = '0';
       element.addEventListener('close', () => {
-        element.dataset.closeCount = String(Number(element.dataset.closeCount) + 1);
+        element.dataset['closeCount'] = String(Number(element.dataset['closeCount']) + 1);
       });
     });
     await expect(dialog.locator('figure img')).toHaveAttribute('src', /bali-mountain-original.webp$/);
@@ -673,12 +674,12 @@ test.describe('private Bali gallery', () => {
     await page.keyboard.press('ArrowLeft');
     await expect(dialog.locator('figure img')).toHaveAttribute('src', /bali-mountain-original.webp$/);
     await expect(dialog).toHaveAttribute('data-close-count', '0');
-    await expect(camera).toHaveAttribute('data-camera', initialCamera!);
+    await expect(camera).toHaveAttribute('data-camera', defined(initialCamera));
     await expect(region.locator('.video-viewer')).toHaveCount(0);
     await page.keyboard.press('Escape');
     await expect(dialog).not.toBeVisible();
     await expect(card(page, 'bali-mountain')).toBeFocused();
-    await expect(camera).toHaveAttribute('data-camera', initialCamera!);
+    await expect(camera).toHaveAttribute('data-camera', defined(initialCamera));
   });
 
   test('Taiwan and Bali coexist on the index with separate archive fetches and cache keys', async ({ page }) => {

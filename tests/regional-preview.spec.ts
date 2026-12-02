@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import sharp from 'sharp';
 import { parseTrips, tripMedia } from '../lib/trips';
+import { defined } from './support';
 
 const trips = parseTrips(JSON.parse(readFileSync('.generated/travel-draft/trips.json', 'utf8')));
 const fixtures = [
@@ -11,17 +12,18 @@ const fixtures = [
   { id: 'manali', label: 'Manali', date: '2026-02-08', dateText: '8 Feb 2026', place: 'Old Manali', alt: /Snowy mountains.*AeroPress.*left edge/ },
 ];
 
-function projectPoint(matrix: number[][], point: number[]) {
-  const values = matrix.map(row => row[0] * point[0] + row[1] * point[1] + row[2]);
-  return [values[0] / values[2], values[1] / values[2]];
+type Row = readonly [number, number, number];
+function projectPoint(matrix: readonly [Row, Row, Row], [x, y]: readonly [number, number]) {
+  const [u, v, w] = matrix.map(([a, b, c]) => a * x + b * y + c);
+  return [defined(u) / defined(w), defined(v) / defined(w)];
 }
 
 test('Manali crop keeps the unmoved product half out of frame and the sill level', () => {
   test.skip(!trips.some(trip => trip.id === 'manali'), 'No local Manali edit is staged.');
   const edit = JSON.parse(readFileSync('.generated/travel-draft/manali/provenance.json', 'utf8'));
   const matrix = edit.perspectiveMatrixCanonical1000;
-  const axis = edit.alignmentLandmarksCanonical.productAxis.map((point: number[]) => projectPoint(matrix, point));
-  const sill = edit.alignmentLandmarksCanonical.sill.map((point: number[]) => projectPoint(matrix, point));
+  const axis = edit.alignmentLandmarksCanonical.productAxis.map((point: [number, number]) => projectPoint(matrix, point));
+  const sill = edit.alignmentLandmarksCanonical.sill.map((point: [number, number]) => projectPoint(matrix, point));
   expect(Math.abs(axis[0][0] - axis[1][0])).toBeLessThan(0.01);
   expect(Math.abs(sill[0][1] - sill[1][1])).toBeLessThan(0.01);
   expect(edit.foregroundTranslationCanonicalPixels).toBe(0);
@@ -36,7 +38,7 @@ for (const fixture of fixtures) {
     test.skip(!trip, 'No local regional draft is staged.');
 
     test('recorded pin has the exact date on the correct regional map', async ({ page }) => {
-      const [item] = tripMedia(trip!);
+      const item = defined(tripMedia(defined(trip))[0]);
       const archives: string[] = [];
       page.on('request', request => {
         if (request.url().endsWith('.pmtiles')) archives.push(new URL(request.url()).pathname);
@@ -74,7 +76,7 @@ for (const fixture of fixtures) {
     });
 
     test('every copy is sanitized and the exported original remains unchanged', async ({ request }) => {
-      const [item] = tripMedia(trip!);
+      const item = defined(tripMedia(defined(trip))[0]);
       const provenance = JSON.parse(readFileSync(`.generated/travel-draft/${fixture.id}/provenance.json`, 'utf8'));
       const digest = createHash('sha256').update(readFileSync(provenance.source)).digest('hex');
       expect(digest).toBe(provenance.sourceSha256);
@@ -85,8 +87,8 @@ for (const fixture of fixtures) {
         expect(metadata.exif).toBeUndefined();
         expect(metadata.xmp).toBeUndefined();
         expect(metadata.iptc).toBeUndefined();
-        expect(metadata.width).toBe(size === 'original' ? item.media.original!.width : Number(size));
-        if (size === 'original') expect(metadata.height).toBe(item.media.original!.height);
+        expect(metadata.width).toBe(size === 'original' ? item.media.original?.width : Number(size));
+        if (size === 'original') expect(metadata.height).toBe(item.media.original?.height);
       }
     });
   });

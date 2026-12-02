@@ -10,6 +10,6 @@ export default defineConfig({
   webServer: {
     command: 'TRAVEL_PREVIEW=1 TRAVEL_PREVIEW_DRAFTS_ONLY=1 bun run build && node scripts/serve-travel-preview.mjs 4323',
     url: 'http://127.0.0.1:4323', reuseExistingServer: false, timeout: 180_000,
-    env: { WRANGLER_SEND_METRICS: 'false', NEXT_TELEMETRY_DISABLED: '1' },
+    env: { WRANGLER_SEND_METRICS: 'false' },
   },
 });

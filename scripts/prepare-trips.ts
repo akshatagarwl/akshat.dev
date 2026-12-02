@@ -2,10 +2,10 @@ import { cp, mkdir, readFile, rm, stat, writeFile } from 'node:fs/promises';
 import { parseTrips } from '../lib/trips';
 
 export async function prepareTrips() {
-  const preview = process.env.TRAVEL_PREVIEW === '1';
-  const draftsOnly = process.env.TRAVEL_PREVIEW_DRAFTS_ONLY === '1';
+  const preview = process.env['TRAVEL_PREVIEW'] === '1';
+  const draftsOnly = process.env['TRAVEL_PREVIEW_DRAFTS_ONLY'] === '1';
   if (draftsOnly && !preview) throw new Error('TRAVEL_PREVIEW_DRAFTS_ONLY requires TRAVEL_PREVIEW=1.');
-  if (preview && (process.env.CI || process.env.WORKERS_CI)) throw new Error('Private travel previews cannot be built for CI/publication.');
+  if (preview && (process.env['CI'] || process.env['WORKERS_CI'])) throw new Error('Private travel previews cannot be built for CI/publication.');
   const approved = parseTrips(JSON.parse(await readFile('data/trips.json', 'utf8')));
   if (approved.some(t => t.draft || JSON.stringify(t).includes('/travels/preview/'))) throw new Error('Drafts/preview assets cannot appear in approved trips.');
   // Validate approved records even when isolating a promoted trip's legacy private draft.

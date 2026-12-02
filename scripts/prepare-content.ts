@@ -1,14 +1,7 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import notes from '../data/notes.json';
+import { mkdir, writeFile } from 'node:fs/promises';
 import { prepareTrips } from './prepare-trips';
 
+// Agent notes compile from content/*.md through effect/ui's MarkdownVite plugin at build time.
 await mkdir('.generated', { recursive: true });
-const content: Record<string, string> = {};
-for (const { slug } of notes) {
-  const markdown = await readFile(`content/${slug}.md`, 'utf8');
-  const body = markdown.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
-  content[slug] = Bun.markdown.html(body);
-}
-await writeFile('.generated/notes.json', JSON.stringify(content));
-console.log(`Prepared ${notes.length} trusted, local agent notes.`);
+await writeFile('.generated/site.json', JSON.stringify({ preview: process.env['TRAVEL_PREVIEW'] === '1' }));
 await prepareTrips();

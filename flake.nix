@@ -10,7 +10,6 @@
     devShells = forAll (pkgs: {
       default = pkgs.mkShellNoCC {
         packages = [pkgs.bun pkgs.nodejs_26];
-        NEXT_TELEMETRY_DISABLED = "1";
         WRANGLER_SEND_METRICS = "false";
       };
     });

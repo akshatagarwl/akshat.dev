@@ -6,8 +6,8 @@ import { createReadStream, existsSync } from 'node:fs';
 import { readFile, realpath, stat, writeFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { parseTrips, photoSrcSet } from '../lib/trips';
-if (process.env.CI || process.env.WORKERS_CI) throw new Error('Private media cannot be synchronized from CI.');
-const upload = process.argv.includes('--upload'), bucket = process.env.TRAVEL_R2_BUCKET;
+if (process.env['CI'] || process.env['WORKERS_CI']) throw new Error('Private media cannot be synchronized from CI.');
+const upload = process.argv.includes('--upload'), bucket = process.env['TRAVEL_R2_BUCKET'];
 if (!bucket || !/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(bucket)) throw new Error('Set TRAVEL_R2_BUCKET to the dedicated private bucket. Default is a local dry run; --upload performs the write.');
 const cf = (args: string[]) => { const json = JSON.parse(execFileSync('cf', args, { encoding: 'utf8', maxBuffer: 4 * 1024 * 1024 })); if (json.success === false) throw new Error('Cloudflare rejected the request.'); return json.result ?? json; };
 type ReadbackVerification = {
@@ -44,20 +44,22 @@ const paths = new Set<string>();
 for (const trip of trips) for (const stop of trip.stops) {
   for (const photo of stop.photos) {
     paths.add(photo.src); if (photo.original) paths.add(photo.original.src);
-    for (const candidate of photoSrcSet(photo)?.split(', ') ?? []) paths.add(candidate.split(' ')[0]);
+    for (const candidate of photoSrcSet(photo)?.split(', ') ?? []) paths.add(candidate.split(' ')[0] ?? candidate);
   }
   for (const video of stop.videos ?? []) for (const path of [video.src, video.poster, video.original?.src, video.captions]) if (path) paths.add(path);
 }
 const root = await realpath('.generated/travel-draft/media'), manifest: object[] = [];
 for (const path of [...paths].sort()) {
   const match = path.match(/^\/travels\/preview\/[a-z0-9-]+\/([a-z0-9-]+\.(webp|mp4|vtt))$/);
-  if (!match) throw new Error('Only sanitized, flat draft media paths may be uploaded.');
+  if (!match?.[1]) throw new Error('Only sanitized, flat draft media paths may be uploaded.');
   const source = await realpath(resolve(root, match[1]));
   if (!source.startsWith(root + sep) || !(await stat(source)).isFile()) throw new Error('Media escapes the private generated directory.');
   const sha = createHash('sha256'), md5 = createHash('md5');
   for await (const chunk of createReadStream(source)) { sha.update(chunk); md5.update(chunk); }
   const sha256 = sha.digest('hex'), expected = md5.digest('hex'), size = (await stat(source)).size;
-  const key = `draft/media/${sha256}.${match[2]}`, type = { webp: 'image/webp', mp4: 'video/mp4', vtt: 'text/vtt; charset=utf-8' }[match[2]]!;
+  const types: Record<string, string> = { webp: 'image/webp', mp4: 'video/mp4', vtt: 'text/vtt; charset=utf-8' };
+  const key = `draft/media/${sha256}.${match[2]}`, type = types[match[2] ?? ''];
+  if (type === undefined) throw new Error(`Unexpected media type ${match[2]}.`);
   let status = size > 300_000_000 ? 'needs-s3-multipart' : 'planned';
   if (process.argv.includes('--images-only') && match[2] !== 'webp' && status === 'planned') status = 'deferred-video';
   const existing = remote.get(key);

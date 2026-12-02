@@ -1,4 +1,7 @@
-export type MapRegionId = 'taiwan' | 'bali' | 'siquijor' | 'amritsar' | 'manali';
+import { Schema } from 'effect';
+
+export const MapRegionId = Schema.Literals(['taiwan', 'bali', 'siquijor', 'amritsar', 'manali']);
+export type MapRegionId = typeof MapRegionId.Type;
 type Bounds = [number, number, number, number];
 export type MapRegion = {
   id: MapRegionId;
