@@ -11,7 +11,7 @@
 
 ## Existing map components
 
-Homepage/travel previews and trip pages use maintained react-map-gl/MapLibre Map, Marker, Popup, NavigationControl, ScaleControl and standard Source/Layer components with Protomaps light cartography. No custom Three.js/SVG geography, separate journal, projection, terrain, camera controller or render loop remains. Dates are factual; missing days remain month-only. No invented itinerary, prose, footage or route.
+Homepage/travel previews and trip pages use MapLibre's own Map, Marker, Popup, NavigationControl, ScaleControl and GeoJSON source/line layer, driven by an Effect UI mount, with Protomaps light cartography. No custom Three.js/SVG geography, separate journal, projection, terrain, camera controller or render loop remains. Dates are factual; missing days remain month-only. No invented itinerary, prose, footage or route.
 
 Native photo dialogs retain previous/next, arrows, Escape, disabled-button focus handling and focus return. Modified clicks and unsupported-dialog navigation remain native. Existing automated map/photo WCAG A/AA/2.2 scans pass; no horizontal overflow at 320/390/768/1440 CSS pixels. Native wheel/one-finger touch scrolling and browser pinch are preserved.
 
