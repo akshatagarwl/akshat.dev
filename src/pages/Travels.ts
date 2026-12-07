@@ -6,5 +6,5 @@ import { TripMap } from '../components/trip-map/TripMap.ts';
 export const TravelGallery = <M>(h: Html.H<M>, trips: ReadonlyArray<Trip>, heading = true) =>
   trips.length === 0 ? null : h.section.id('travels').class('content-section trip-gallery').attr('aria-label', 'Travel maps').children(
     heading && h.h2('travels'),
-    h.div.class('trip-covers').children(trips.map(trip => TripMap(h, { key: trip.id, props: { trip, linked: true } }))),
+    h.div.class('trip-covers').children(trips.map(trip => TripMap(h, { key: trip.id, props: { trip, linked: true, region: null, showMonth: true } }))),
   );

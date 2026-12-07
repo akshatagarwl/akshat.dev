@@ -1,6 +1,6 @@
 import { Schema } from 'effect';
 
-export const MapRegionId = Schema.Literals(['taiwan', 'bali', 'siquijor', 'amritsar', 'manali']);
+export const MapRegionId = Schema.Literals(['world', 'taiwan', 'bali', 'siquijor', 'amritsar', 'manali']);
 export type MapRegionId = typeof MapRegionId.Type;
 type Bounds = [number, number, number, number];
 export type MapRegion = {
@@ -18,14 +18,43 @@ export type MapRegion = {
 
 const tripRegions = new Map<string, MapRegionId>([
   ['taiwan', 'taiwan'], ['bali', 'bali'], ['siquijor', 'siquijor'], ['amritsar', 'amritsar'],
-  ['manali', 'manali'],
+  ['manali', 'manali'], ['world', 'world'],
+  ['world-india', 'world'], ['world-indonesia', 'world'], ['world-philippines', 'world'], ['world-taiwan', 'world'],
 ]);
 
 export function getMapRegion(tripId: string, explicit?: MapRegionId): MapRegion {
   return mapRegions[explicit ?? tripRegions.get(tripId) ?? 'taiwan'];
 }
 
+const countryRegions = new Map<string, MapRegionId>([
+  ['world-indonesia', 'bali'], ['world-philippines', 'siquijor'], ['world-taiwan', 'taiwan'],
+]);
+
+/**
+ * The camera's starting extent. The whole world shows the world; a country collection on the
+ * world archive starts on its known regional extent, or the one containing its only pin.
+ */
+export function getMapOverviewRegion(tripId: string, region: MapRegion, singlePin?: readonly [number, number]): MapRegion {
+  if (region.id !== 'world' || tripId === 'world') return region;
+  const country = countryRegions.get(tripId);
+  if (country) return mapRegions[country];
+  if (!singlePin) return region;
+  const [longitude, latitude] = singlePin;
+  return Object.values(mapRegions).find(candidate => {
+    if (candidate.id === 'world') return false;
+    const [west, south, east, north] = candidate.maxBounds;
+    return longitude >= west && longitude <= east && latitude >= south && latitude <= north;
+  }) ?? region;
+}
+
 export const mapRegions: Record<MapRegionId, MapRegion> = {
+  world: {
+    id: 'world', label: 'World', archive: '/maps/world.pmtiles', archiveKey: 'world.pmtiles',
+    poster: '/maps/world-overview.webp',
+    posterAlt: 'OpenStreetMap basemap of the World with regional detail for visited places.',
+    bounds: [-180, -60, 180, 80], maxBounds: [-180, -85, 180, 85], minZoom: -2,
+    archiveMaxZoom: 13,
+  },
   taiwan: {
     id: 'taiwan', label: 'Taiwan', archive: '/maps/taiwan.pmtiles', archiveKey: 'taiwan.pmtiles',
     poster: '/maps/taiwan-overview.webp',

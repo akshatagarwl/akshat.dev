@@ -31,18 +31,40 @@ export function loadArchive(region: MapRegion): Promise<void> {
   return loading;
 }
 
+/** The world archive holds global tiles to zoom 4 and the regional archives' tiles from zoom 5. */
+const WORLD_BASE_MAX_ZOOM = 4;
+const WORLD_DETAIL_MIN_ZOOM = 5;
+
+/**
+ * The world map reads one archive through two sources: the global base overzooms everywhere, and a
+ * detail source from zoom 5 draws the regional tiles over it, so zooming in outside the five regions
+ * keeps the coarse world map instead of going blank.
+ */
+const worldDetailLayers = (layers: ReadonlyArray<maplibre.LayerSpecification>): Array<maplibre.LayerSpecification> =>
+  layers.flatMap(layer => layer.type === 'background' ? [] : [{
+    ...layer, id: `world-detail-${layer.id}`, source: 'regional-detail',
+    minzoom: Math.max(WORLD_DETAIL_MIN_ZOOM, layer.minzoom ?? 0),
+  }]);
+
 /** The pinned Protomaps light style, pointed at this region's self-hosted archive, glyphs and sprites. */
 export const regionStyle = (region: MapRegion) => ({
   style: styleUrl,
   transformStyle: (_previous: maplibre.StyleSpecification | undefined, next: maplibre.StyleSpecification): maplibre.StyleSpecification => {
     const source = next.sources['protomaps'];
+    if (source?.type !== 'vector') return next;
+    const archive = { ...source, url: `pmtiles://${region.archiveKey}` };
+    const world = region.id === 'world';
     return {
       ...next,
       ...(next.glyphs === undefined ? {} : { glyphs: `${location.origin}${next.glyphs}` }),
       ...(typeof next.sprite === 'string' ? { sprite: `${location.origin}${next.sprite}` } : {}),
-      sources: source?.type === 'vector'
-        ? { protomaps: { ...source, url: `pmtiles://${region.archiveKey}`, maxzoom: region.archiveMaxZoom } }
-        : next.sources,
+      sources: world
+        ? {
+          protomaps: { ...archive, maxzoom: WORLD_BASE_MAX_ZOOM },
+          'regional-detail': { ...archive, minzoom: WORLD_DETAIL_MIN_ZOOM, maxzoom: region.archiveMaxZoom },
+        }
+        : { protomaps: { ...archive, maxzoom: region.archiveMaxZoom } },
+      layers: world ? [...next.layers, ...worldDetailLayers(next.layers)] : next.layers,
     };
   },
 });

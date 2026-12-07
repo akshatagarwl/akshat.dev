@@ -2,7 +2,7 @@ import { Effect, Queue, Schema, Stream } from 'effect';
 import type { Feature, MultiLineString } from 'geojson';
 import { Mount } from 'effect/ui';
 import type * as Maplibre from 'maplibre-gl';
-import { getMapRegion, MapRegionId, type MapRegion } from '../../../lib/map-regions.ts';
+import { getMapOverviewRegion, getMapRegion, MapRegionId, type MapRegion } from '../../../lib/map-regions.ts';
 import { Trip, tripDate, tripMedia, videoPosition, type RecordedGps, type TripMapItem } from '../../../lib/trips.ts';
 
 export const MapEvent = Schema.Union([
@@ -49,6 +49,9 @@ function createTripMap(lib: Library, container: HTMLElement, trip: Trip, region:
   const { maplibre, cameraTransition } = lib;
   const media = tripMedia(trip);
   const located = media.filter(isLocated);
+  const overview = getMapOverviewRegion(trip.id, region, located.length === 1 ? located[0]?.gps : undefined);
+  // The whole world fits the world, not its pins; a country collection fits its pins as a trip does.
+  const wholeWorld = region.id === 'world' && trip.id === 'world';
   const stage = container.closest('.trip-map-stage');
   let args = initial;
   let previousView: View | null = null;
@@ -57,7 +60,7 @@ function createTripMap(lib: Library, container: HTMLElement, trip: Trip, region:
   const map = new maplibre.Map({
     container, ...lib.regionStyle(region),
     transformRequest: url => ({ url: url.replaceAll('@', '%40') }),
-    bounds: region.bounds, maxBounds: region.maxBounds, minZoom: region.minZoom, maxZoom: 17,
+    bounds: overview.bounds, maxBounds: region.maxBounds, minZoom: region.minZoom, maxZoom: 17,
     scrollZoom: false, touchZoomRotate: false, dragRotate: false, doubleClickZoom: false,
     cooperativeGestures: true, fadeDuration: 0, renderWorldCopies: false,
   });
@@ -138,10 +141,14 @@ function createTripMap(lib: Library, container: HTMLElement, trip: Trip, region:
   };
 
   const fit = (animate: boolean) => {
-    if (!located.length) return;
+    if (!located.length && !wholeWorld) return;
     const motion = animate ? cameraTransition : { duration: 0 };
+    if (wholeWorld) {
+      map.fitBounds(overview.bounds, { absolutePadding: true, padding: clearOfOverlays(), ...motion });
+      return;
+    }
     if (located.length === 1) {
-      map.fitBounds(region.bounds, { absolutePadding: true, padding: 36, ...motion });
+      map.fitBounds(overview.bounds, { absolutePadding: true, padding: region.id === 'world' ? clearOfOverlays() : 36, ...motion });
       return;
     }
     const bounds = new maplibre.LngLatBounds();
@@ -149,8 +156,22 @@ function createTripMap(lib: Library, container: HTMLElement, trip: Trip, region:
     const narrow = container.clientWidth < 600;
     map.fitBounds(bounds, {
       absolutePadding: true, maxZoom: 12, ...motion,
-      padding: { top: 150, bottom: narrow ? 220 : 180, left: narrow ? 44 : 120, right: narrow ? 44 : 120 },
+      padding: region.id === 'world'
+        ? { ...clearOfOverlays(), left: narrow ? 44 : 120, right: narrow ? 44 : 120 }
+        : { top: 150, bottom: narrow ? 220 : 180, left: narrow ? 44 : 120, right: narrow ? 44 : 120 },
     });
+  };
+
+  /** The square world stage is short: keep its pins clear of the caption above and the photo strip below. */
+  const clearOfOverlays = (): Maplibre.PaddingOptions => {
+    const bounds = container.getBoundingClientRect();
+    const caption = stage?.querySelector('.map-caption')?.getBoundingClientRect();
+    const strip = stage?.querySelector('.map-media-strip')?.getBoundingClientRect();
+    return {
+      top: caption ? Math.max(36, caption.bottom - bounds.top + 16) : 36,
+      bottom: strip && strip.height > 0 ? Math.max(36, bounds.bottom - strip.top + 16) : 36,
+      left: 36, right: 36,
+    };
   };
 
   const fitPlayback = () => {
@@ -240,7 +261,11 @@ function createTripMap(lib: Library, container: HTMLElement, trip: Trip, region:
     emit({ _tag: 'Ready' });
   });
   map.on('error', event => { console.warn('Local map unavailable:', event.error.message); emit({ _tag: 'Failed' }); });
-  map.on('resize', () => { if (activeTrack().length) fitPlayback(); recordCamera(); });
+  map.on('resize', () => {
+    if (activeTrack().length) fitPlayback();
+    else if (wholeWorld && !args.viewing) fit(false);
+    recordCamera();
+  });
   for (const name of ['movestart', 'moveend', 'idle'] as const) map.on(name, recordCamera);
 
   return { update, remove: () => { closePopup(); map.remove(); } };

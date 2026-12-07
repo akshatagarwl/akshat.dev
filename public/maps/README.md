@@ -73,6 +73,26 @@ pmtiles verify public/maps/manali.pmtiles
 
 Archive: 1,218,691 bytes; SHA-256 `07ca619fe2e19a8cfa562c833c329c68f757b328c18cda8714c533669f0d6112`. `MAP_REGION=manali` renders its generic fallback poster without personal records.
 
+## World archive
+
+`world.pmtiles` is a disjoint merge: global coverage at zooms 0–4, plus the five unchanged regional archives above at zoom 5 and higher (through each archive's own maximum zoom). The requested global source `https://build.protomaps.com/20261116.pmtiles` returned HTTP 404 during extraction, so the global part uses `https://build.protomaps.com/20261117.pmtiles`, listed in `https://build-metadata.protomaps.dev/builds.json` as tileset 4.15.2. Regional source dates are as documented above. The same ODbL/WorldCover licenses and attribution apply.
+
+```sh
+mkdir -p .generated/world-map
+pmtiles extract https://build.protomaps.com/20261117.pmtiles .generated/world-map/low.pmtiles --maxzoom=4
+for region in taiwan bali siquijor amritsar manali; do
+  pmtiles extract public/maps/$region.pmtiles .generated/world-map/$region.pmtiles --minzoom=5
+done
+pmtiles merge .generated/world-map/{low,taiwan,bali,siquijor,amritsar,manali}.pmtiles public/maps/world.pmtiles
+pmtiles verify public/maps/world.pmtiles
+```
+
+Archive: **12,480,896 bytes** (below the 25 MiB static limit); SHA-256 `2f3552128ea1e204226e262f8726932485972b000f37425354cd1ba767cf2cde`. Amritsar and Manali are disjoint at zoom 5 (centre tiles `5/22/13` and `5/22/12`); the merge also rejects overlapping tile IDs. `scripts/test-map-regions.ts` compares merged regional tiles byte for byte with each original archive.
+
+The world style (`regionStyle` in `src/components/trip-map/maplibre.ts`) reads this one archive through two MapLibre vector sources: the global base capped at source zoom 4, which overzooms everywhere, and a detail source from zoom 5 that redraws the existing Protomaps layers over it (no second background). Zooming in outside the five regions keeps the coarse world map instead of going blank. This is coarse global detail, not global street-level coverage. Everything stays same-origin.
+
+The whole-world collection starts on and fits the world overview. Its minimum camera zoom is −2 so the whole 512-pixel world fits narrow phones; Mercator maximum bounds still constrain the camera. Country collections fit their pins; a single pin keeps its regional overview (Indonesia/Bali, Philippines/Siquijor, Taiwan/Taiwan, or the containing regional extent for India). Individual trip maps are unchanged. `MAP_REGION=world` renders the generic poster, with no personal pins.
+
 ## Styles, glyphs, sprites and worker
 
 Protomaps assets source revision: **`028c18f713baecad011301ff7a69acc39bcc2ae7`**, https://github.com/protomaps/basemaps-assets . Only the first four Latin glyph ranges for the three named fonts and existing v4 light sprite assets are copied. Non-English names without English/Latin alternatives are omitted, not invented or fetched remotely.

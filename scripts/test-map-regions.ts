@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { getMapRegion, mapRegions } from '../lib/map-regions';
+import { readFileSync, statSync } from 'node:fs';
+import { FileSource, PMTiles } from 'pmtiles';
+import { getMapOverviewRegion, getMapRegion, mapRegions } from '../lib/map-regions';
 
 test('trip ids select regional maps without inspecting or inventing photo GPS', () => {
   assert.equal(getMapRegion('bali'), mapRegions.bali);
@@ -32,7 +34,7 @@ test('regional archives and PMTiles FileSource cache keys remain distinct', () =
     const [maxWest, maxSouth, maxEast, maxNorth] = region.maxBounds;
     assert.ok(maxWest <= west && west < east && east <= maxEast);
     assert.ok(maxSouth <= south && south < north && north <= maxNorth);
-    assert.ok(region.minZoom > 0 && region.minZoom < 17);
+    assert.ok(region.minZoom >= -2 && region.minZoom < 17);
     assert.ok(region.archiveMaxZoom >= region.minZoom && region.archiveMaxZoom < 17);
   }
 });
@@ -80,4 +82,55 @@ test('Siquijor uses its own island overview and higher-detail archive zoom', () 
   assert.equal(mapRegions.siquijor.archiveMaxZoom, 12);
   assert.equal(mapRegions.taiwan.archiveMaxZoom, 9);
   assert.equal(mapRegions.bali.archiveMaxZoom, 9);
+});
+
+test('World overview and country single-pin fallbacks preserve individual cameras', () => {
+  const world = mapRegions.world;
+  assert.equal(getMapRegion('world'), world);
+  assert.equal(getMapRegion('world-india'), world);
+  assert.equal(getMapRegion('world-indonesia', 'world'), world);
+  assert.deepEqual(world.bounds, [-180, -60, 180, 80]);
+  assert.deepEqual(world.maxBounds, [-180, -85, 180, 85]);
+  assert.equal(world.minZoom, -2);
+  assert.equal(world.archiveMaxZoom, 13);
+  assert.equal(getMapOverviewRegion('world', world, [77.18, 32.24]), world);
+  assert.equal(getMapOverviewRegion('world-india', world, [77.18, 32.24]), mapRegions.manali);
+  assert.equal(getMapOverviewRegion('world-india', world, [74.87, 31.63]), mapRegions.amritsar);
+  assert.equal(getMapOverviewRegion('world-india', world, [0, 0]), world);
+  assert.equal(getMapOverviewRegion('world-indonesia', world), mapRegions.bali);
+  assert.equal(getMapOverviewRegion('world-philippines', world), mapRegions.siquijor);
+  assert.equal(getMapOverviewRegion('world-taiwan', world), mapRegions.taiwan);
+  assert.equal(getMapOverviewRegion('bali', mapRegions.bali), mapRegions.bali);
+});
+
+const archive = (name: string) => new PMTiles(new FileSource(new File([readFileSync(`public/maps/${name}.pmtiles`)], name)));
+
+test('World archive stays under the static limit and contains actual global vectors', async () => {
+  assert.ok(statSync('public/maps/world.pmtiles').size <= 25 * 1024 * 1024);
+  const world = archive('world');
+  const header = await world.getHeader();
+  assert.equal(header.minZoom, 0);
+  assert.equal(header.maxZoom, 13);
+  for (const [x, y] of [[2, 6], [8, 5], [7, 8], [14, 9], [12, 6]] as const) {
+    assert.ok((await world.getZxy(4, x, y))?.data.byteLength, `global z4/${x}/${y}`);
+  }
+});
+
+test('World preserves each regional detail tile, including disjoint northern India z5 tiles', async () => {
+  const world = archive('world');
+  for (const region of Object.values(mapRegions).filter(region => region.id !== 'world')) {
+    const local = archive(region.id);
+    const [west, south, east, north] = region.bounds;
+    const longitude = (west + east) / 2, latitude = (south + north) / 2;
+    for (const z of [5, region.archiveMaxZoom]) {
+      const scale = 2 ** z, radians = latitude * Math.PI / 180;
+      const x = Math.floor((longitude + 180) / 360 * scale);
+      const y = Math.floor((1 - Math.asinh(Math.tan(radians)) / Math.PI) / 2 * scale);
+      if (z === 5 && region.id === 'amritsar') assert.equal(y, 13);
+      if (z === 5 && region.id === 'manali') assert.equal(y, 12);
+      const expected = await local.getZxy(z, x, y);
+      assert.ok(expected?.data.byteLength, `${region.id} source z${z}`);
+      assert.deepEqual((await world.getZxy(z, x, y))?.data, expected.data);
+    }
+  }
 });

@@ -3,7 +3,7 @@ import { Schema } from 'effect';
 import { Mount, UiSchema, type Component } from 'effect/ui';
 import { Html, HtmlCommand } from 'effect/ui/html';
 import { Button } from 'effect/ui/kit';
-import { getMapRegion } from '../../../lib/map-regions.ts';
+import { getMapRegion, MapRegionId } from '../../../lib/map-regions.ts';
 import { mediaDescription, mediaHref, Trip, tripDate, tripMedia, videoPosition, type TripMapItem } from '../../../lib/trips.ts';
 import { Icon } from '../Icon.ts';
 import { AttachMap, type MapEvent } from './AttachMap.ts';
@@ -61,7 +61,15 @@ export const TripMapMessage = UiSchema.TaggedEnum({
 });
 type TripMapMessage = typeof TripMapMessage.Type;
 
-const Props = Schema.Struct({ trip: Trip, linked: Schema.Boolean });
+const Props = Schema.Struct({
+  trip: Trip,
+  /** The title links to the trip's own page. */
+  linked: Schema.Boolean,
+  /** The archive to draw on; null picks the trip's own region. */
+  region: Schema.NullOr(MapRegionId),
+  /** Collections such as the world gallery have no single month to show. */
+  showMonth: Schema.Boolean,
+});
 type Props = typeof Props.Type;
 type $ = Component.Update<TripMapModel, TripMapMessage, never, Props>;
 
@@ -118,7 +126,7 @@ const arrow = (key: string): Direction | undefined => key === 'ArrowLeft' ? -1 :
 
 const tripMapView = TripMapDef.view((h, model) => {
   const trip = h.props.trip;
-  const region = getMapRegion(trip.id);
+  const region = getMapRegion(trip.id, h.props.region ?? undefined);
   const media = tripMedia(trip);
   const active = model.index === null ? undefined : media[model.index];
   const clip = active?.kind === 'video' ? active : undefined;
@@ -216,7 +224,7 @@ const tripMapView = TripMapDef.view((h, model) => {
             h.a.attr('href', 'https://creativecommons.org/licenses/by/4.0/').children('CC BY 4.0'), ')',
           ),
         ),
-        model.visible && !failed && h.div.key(`map-${region.id}`).class('trip-map-canvas').style({ position: 'relative', width: '100%', height: '100%' })
+        model.visible && !failed && h.div.key(`map-${region.id}-${trip.id}`).class('trip-map-canvas').style({ position: 'relative', width: '100%', height: '100%' })
           .onMount(AttachMap({
             trip, region: region.id, selected: model.selected, viewing: active !== undefined, modal: model.modal,
             video: inMapVideo?.id ?? null, playbackTime: model.playbackTime, fitRequests: model.fitRequests,
@@ -225,8 +233,8 @@ const tripMapView = TripMapDef.view((h, model) => {
         model.visible && !failed && strip,
         inMapVideo && videoContent(inMapVideo),
         h.header.class('map-caption').children(
-          h.props.linked ? h.h2(title) : h.h1(title),
-          h.time.attr('datetime', trip.month).children(tripDate(trip.month)),
+          h.props.linked || !h.props.showMonth ? h.h2(title) : h.h1(title),
+          h.props.showMonth && h.time.attr('datetime', trip.month).children(tripDate(trip.month)),
           trip.draft === true && h.small('draft'),
         ),
       ),

@@ -75,7 +75,7 @@ const appView = AppDef.view(h => {
       );
       case 'Trip': {
         const trip = findTrip(route.params.trip);
-        return trip ? h.div.class('trip-page').children(TripMap(h, { key: trip.id, props: { trip, linked: false } })) : NotFound(h);
+        return trip ? h.div.class('trip-page').children(TripMap(h, { key: trip.id, props: { trip, linked: false, region: null, showMonth: true } })) : NotFound(h);
       }
       case 'Note': {
         const note = findNote(route.params.slug);
