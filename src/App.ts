@@ -52,7 +52,7 @@ const identity = HtmlHead.jsonLd({
   '@context': 'https://schema.org',
   '@graph': [
     { '@type': 'WebSite', '@id': `${ORIGIN}/#website`, url: ORIGIN, name: 'akshat.dev', inLanguage: 'en', publisher: { '@id': `${ORIGIN}/#person` } },
-    { '@type': 'Person', '@id': `${ORIGIN}/#person`, name: NAME, url: ORIGIN, email: 'mailto:hey@akshat.dev', sameAs: ['https://github.com/akshatagarwl'] },
+    { '@type': 'Person', '@id': `${ORIGIN}/#person`, name: NAME, url: ORIGIN, email: 'mailto:hey@akshat.dev', sameAs: ['https://github.com/akshatagarwl', 'https://x.com/akshatagarwl'] },
   ],
 }, { key: 'identity' });
 
