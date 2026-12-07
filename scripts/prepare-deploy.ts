@@ -4,7 +4,9 @@ import { parseTrips } from '../lib/trips';
 
 // Crawler files for the static export, matching what the Next.js export generated.
 const trips = parseTrips(JSON.parse(await readFile('.generated/trips.json', 'utf8'))).filter(trip => !trip.draft);
-const paths = ['', '/tv', '/qin', ...(trips.length ? ['/gallery', ...trips.map(trip => `/gallery/${trip.id}`)] : [])];
+const Notes = Schema.Array(Schema.Struct({ slug: Schema.String }));
+const notes = Schema.decodeUnknownSync(Notes)(JSON.parse(await readFile('data/notes.json', 'utf8')));
+const paths = ['', ...notes.map(note => `/${note.slug}`), ...(trips.length ? ['/gallery', ...trips.map(trip => `/gallery/${trip.id}`)] : [])];
 await writeFile('out/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${paths.map(path => `<url>\n<loc>https://akshat.dev${path}</loc>\n</url>`).join('\n')}
