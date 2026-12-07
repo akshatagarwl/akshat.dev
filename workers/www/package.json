@@ -1,0 +1,9 @@
+{
+  "name": "akshat-dev-www",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "cf": "1.0.0-rc.7",
+    "wrangler": "4.171.0"
+  }
+}

@@ -15,9 +15,10 @@
     "test:travel-preview": "playwright test --config playwright.travel.config.ts",
     "test:engine": "node scripts/test-seedbed.mjs && bun scripts/test-travels.ts && bun scripts/test-trips.ts && bun test ./scripts/test-prepare-trips.ts ./scripts/test-map-regions.ts",
     "render:garden": "node scripts/render-garden.mjs",
-    "deploy": "bun run build && bun scripts/assert-publishable.ts && cf deploy out",
+    "deploy": "bun run build && bun scripts/assert-publishable.ts && cf deploy out && bun run deploy:www",
     "lint": "oxlint",
-    "render:og": "bun scripts/render-og.ts"
+    "render:og": "bun scripts/render-og.ts",
+    "deploy:www": "cd workers/www && cf deploy"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",
@@ -47,5 +48,8 @@
     "typescript": "6.0.3",
     "vite": "8.4.1",
     "wrangler": "4.171.0"
-  }
+  },
+  "workspaces": [
+    "workers/*"
+  ]
 }

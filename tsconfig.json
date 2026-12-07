@@ -30,10 +30,12 @@
     "playwright.config.ts",
     "playwright.travel.config.ts",
     "scripts/**/*.ts",
-    "cloudflare.config.ts"
+    "cloudflare.config.ts",
+    "workers/**/*.ts"
   ],
   "exclude": [
     "node_modules",
-    "out"
+    "out",
+    "workers/*/.cloudflare"
   ]
 }
