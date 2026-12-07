@@ -24,6 +24,7 @@
         "@playwright/test": "1.65.1",
         "@tsconfig/strictest": "2.0.8",
         "@types/bun": "1.4.5",
+        "@types/geojson": "7946.0.16",
         "@types/node": "26.6.6",
         "cf": "1.0.0-rc.7",
         "oxlint": "1.96.0",
