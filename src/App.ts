@@ -8,7 +8,7 @@ import { Margins } from './components/Landscape.ts';
 import { TripMap } from './components/trip-map/TripMap.ts';
 import { Home } from './pages/Home.ts';
 import { Note } from './pages/Note.ts';
-import { TravelGallery } from './pages/Travels.ts';
+import { WorldGallery } from './components/WorldGallery.ts';
 import { NotFound } from './pages/NotFound.ts';
 import { AppRoute } from './routes.ts';
 
@@ -71,7 +71,7 @@ const appView = AppDef.view(h => {
       case 'Gallery': return trips.length === 0 ? NotFound(h) : h.div.class('trip-index').children(
         h.a.class('back-link').attr('href', '/').children('back home'),
         h.h1('gallery'),
-        TravelGallery(h, trips, false),
+        WorldGallery(h, { key: 'world', props: { trips } }),
       );
       case 'Trip': {
         const trip = findTrip(route.params.trip);

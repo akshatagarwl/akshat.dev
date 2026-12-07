@@ -36,7 +36,8 @@ test('maintained MapLibre component is the only travel surface and dates are vis
   await expect(page.locator('.trip-map, #travels')).toHaveCount(0);
   await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'gallery', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'gallery', exact: true })).toBeVisible();
-  await page.locator('#travels .trip-cover[href="/gallery/taiwan"]').click();
+  await page.getByText('Individual trips', { exact: true }).click();
+  await page.locator('.trip-cover[href="/gallery/taiwan"]').click();
   await expect(page.locator('.trip-map')).toHaveAttribute('data-renderer', 'maplibre');
   await expect(page.locator('.maplibregl-canvas')).toBeVisible();
   await expect(page.locator('.trip-pages, .trip-stop, .trip-masthead, .map-geography')).toHaveCount(0);
@@ -540,14 +541,14 @@ test('map and individual media UI remain accessible and fit narrow screens', asy
   test.setTimeout(90000);
   for (const path of ['/gallery', trip]) {
     await page.goto(path);
-    const taiwan = page.getByRole('region', { name: 'Taiwan travel map', exact: true });
+    const taiwan = page.getByRole('region', { name: path === trip ? 'Taiwan travel map' : 'World travel map', exact: true });
     await expect(taiwan).toHaveAttribute('data-renderer', 'maplibre');
     for (const width of [320, 390, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       await page.goto(path);
       await expect(taiwan).toHaveAttribute('data-renderer', 'maplibre');
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-      await expect(taiwan.locator('.map-strip-card')).toHaveCount(mediaCount);
+      await expect(taiwan.locator('.map-strip-card')).toHaveCount(path === trip ? mediaCount : parseTrips(drafts).flatMap(tripMedia).length);
       await expect(taiwan.locator('[data-overlapping="true"]')).toHaveCount(0);
       const stage = (await boxOf(taiwan.locator('.trip-map-stage')));
       for (const item of await taiwan.locator('.map-polaroid').all()) {
@@ -562,7 +563,7 @@ test('map and individual media UI remain accessible and fit narrow screens', asy
     }
     await page.setViewportSize(info.project.name === 'mobile' ? { width: 390, height: 844 } : { width: 1440, height: 1000 });
     await openMedia(page, 'jiufen');
-    const audit = await new AxeBuilder({ page }).include('.trip-map[aria-label="Taiwan travel map"]')
+    const audit = await new AxeBuilder({ page }).include('.trip-map')
       .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(audit.violations, JSON.stringify(audit.violations, null, 2)).toEqual([]);
     if (path === trip) await page.screenshot({ path: `.generated/travel-draft/verify/map-only-${info.project.name}.jpg`, fullPage: true });
@@ -682,7 +683,7 @@ test.describe('private Bali gallery', () => {
     await expect(camera).toHaveAttribute('data-camera', defined(initialCamera));
   });
 
-  test('Taiwan and Bali coexist on the index with separate archive fetches and cache keys', async ({ page }) => {
+  test('world index and direct trips use isolated archive contexts', async ({ page }) => {
     const archives: string[] = [];
     const errors: string[] = [];
     page.on('request', request => {
@@ -690,27 +691,23 @@ test.describe('private Bali gallery', () => {
       if (path.endsWith('.pmtiles')) archives.push(path);
     });
     page.on('pageerror', error => errors.push(error.message));
-    await page.goto('/gallery');
-    const taiwan = page.getByRole('region', { name: 'Taiwan travel map', exact: true });
-    const region = page.getByRole('region', { name: 'Bali travel map', exact: true });
-    await expect(page.locator('#travels .trip-cover[href="/gallery/taiwan"]')).toBeVisible();
-    await taiwan.scrollIntoViewIfNeeded();
-    await expect(taiwan).toHaveAttribute('data-renderer', 'maplibre');
-    await region.scrollIntoViewIfNeeded();
-    await expect(region).toHaveAttribute('data-renderer', 'maplibre');
-    await expect(page.locator('#travels .trip-cover[href="/travels/bali"]')).toBeVisible();
-    await expect(region.getByRole('button', { name: 'Fit Bali', exact: true })).toBeVisible();
-    await expect(region.locator('.map-strip-card')).toHaveCount(2);
-    await expect(region.locator('.map-exact-pin')).toHaveCount(1);
-    await expect(taiwan.locator('.map-strip-card')).toHaveCount(mediaCount);
-    await expect(taiwan.getByRole('button', { name: 'Fit Taiwan', exact: true })).toBeAttached();
-    expect(archives).toContain('/maps/taiwan.pmtiles');
-    expect(archives).toContain('/maps/bali.pmtiles');
-    await region.getByRole('button', { name: 'Fit Bali', exact: true }).click();
-    await taiwan.scrollIntoViewIfNeeded();
-    await taiwan.getByRole('button', { name: 'Fit Taiwan', exact: true }).click();
-    await expect(taiwan).toHaveAttribute('data-renderer', 'maplibre');
-    await expect(region).toHaveAttribute('data-renderer', 'maplibre');
+    for (const [path, title, archive, count] of [
+      ['/gallery', 'World', 'world', parseTrips(drafts).flatMap(tripMedia).length],
+      ['/gallery/bali', 'Bali', 'bali', 2],
+      [trip, 'Taiwan', 'taiwan', mediaCount],
+      ['/gallery/bali', 'Bali', 'bali', 2],
+    ] as const) {
+      archives.length = 0;
+      await page.goto(path);
+      const region = page.getByRole('region', { name: `${title} travel map`, exact: true });
+      await expect(page.locator('.trip-map')).toHaveCount(1);
+      await expect(region).toHaveAttribute('data-renderer', 'maplibre');
+      await expect(region.locator('.map-strip-card')).toHaveCount(count);
+      await expect.poll(() => archives.includes(`/maps/${archive}.pmtiles`)).toBe(true);
+      expect(archives.every(item => item === `/maps/${archive}.pmtiles`)).toBe(true);
+      await region.getByRole('button', { name: `Fit ${title}`, exact: true }).click();
+      await expect(region).toHaveAttribute('data-renderer', 'maplibre');
+    }
     expect(errors).toEqual([]);
   });
 

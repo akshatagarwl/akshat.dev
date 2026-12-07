@@ -27,22 +27,20 @@ async function approvedFallback(page: Page) {
   if (!approvedTrips.length) return;
   await page.getByRole('navigation', { name: 'Main', exact: true }).getByRole('link', { name: 'gallery', exact: true }).click();
   await expect(page).toHaveURL(/\/gallery$/);
-  await expect(page.locator('.trip-map')).toHaveCount(approvedTrips.length);
-  for (const trip of approvedTrips) {
-    const map = page.getByRole('region', { name: `${trip.title} travel map`, exact: true });
-    await expect(map.locator('.map-poster')).toBeVisible();
-    await expect
-      .poll(() => map.locator('.map-poster').evaluate((image: HTMLImageElement) => image.naturalWidth))
-      .toBeGreaterThan(0);
-    await map.locator('summary').click();
-    const media = tripMedia(trip);
-    await expect(map.locator('.map-static-photos a')).toHaveCount(media.length);
-    for (const item of media) {
-      const link = map.locator(`.map-static-photos a[href="${item.media.original?.src ?? item.media.src}"]`);
-      await expect(link).toBeVisible();
-      await expect(link).toContainText(item.place);
-      await expect(link.locator('time')).toHaveAttribute('datetime', item.date);
-    }
+  await expect(page.locator('.trip-map')).toHaveCount(1);
+  const map = page.getByRole('region', { name: 'World travel map', exact: true });
+  await expect(map.locator('.map-poster')).toBeVisible();
+  await expect
+    .poll(() => map.locator('.map-poster').evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
+  await map.locator('summary').click();
+  const media = approvedTrips.flatMap(tripMedia);
+  await expect(map.locator('.map-static-photos a')).toHaveCount(media.length);
+  for (const item of media) {
+    const link = map.locator(`.map-static-photos a[href="${item.media.original?.src ?? item.media.src}"]`);
+    await expect(link).toBeVisible();
+    await expect(link).toContainText(item.place);
+    await expect(link.locator('time')).toHaveAttribute('datetime', item.date);
   }
   await page.getByRole('link', { name: 'back home', exact: true }).click();
 }
@@ -90,6 +88,7 @@ test('Gallery navigation works by keyboard and keeps trips off the homepage', as
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/gallery$/);
   await expect(page.getByRole('heading', { name: 'gallery', exact: true })).toBeVisible();
+  await page.getByText('Individual trips', { exact: true }).click();
   for (const trip of approvedTrips) {
     await expect(page.locator(`.trip-cover[href="/gallery/${trip.id}"]`)).toHaveText(trip.title);
   }
@@ -214,7 +213,7 @@ test('gallery maps align with the shared site column at every screen width', asy
     for (const route of ['/gallery', '/gallery/taiwan']) {
       await page.goto(route);
       const header = (await boxOf(page.locator('.site-header')));
-      await expect(page.locator('.trip-map')).toHaveCount(route === '/gallery' ? approvedTrips.length : 1);
+      await expect(page.locator('.trip-map')).toHaveCount(1);
       for (const mapElement of await page.locator('.trip-map').all()) {
         const map = (await boxOf(mapElement));
         expect(map.x).toBeCloseTo(header.x, 0);
@@ -559,5 +558,83 @@ test('home and notes pass layout and automated accessibility checks', async ({ p
     const results = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
     expect(results.violations, JSON.stringify(results.violations, null, 2)).toEqual([]);
     if (route === '/') await page.screenshot({ path: `test-results/diary-home-${testInfo.project.name}.jpg`, fullPage: true });
+  }
+});
+
+const countryTrips: Readonly<Record<string, ReadonlyArray<string>>> = {
+  All: approvedTrips.map(trip => trip.id), India: ['amritsar', 'manali'],
+  Indonesia: ['bali'], Philippines: ['siquijor'], Taiwan: ['taiwan'],
+};
+
+test('world gallery filters recorded pins and chronological media with accessible country controls', async ({ page }) => {
+  test.skip(!approvedTrips.length, 'No approved gallery.');
+  await page.goto('/gallery');
+  const filters = page.getByRole('group', { name: 'Country', exact: true });
+  await expect(filters.getByRole('button')).toHaveCount(5);
+  for (const [country, ids] of Object.entries(countryTrips)) {
+    const button = filters.getByRole('button', { name: country, exact: true });
+    await button.focus();
+    await page.keyboard.press('Enter');
+    await expect(button).toBeFocused();
+    await expect(button).toHaveAttribute('aria-pressed', 'true');
+    await expect(filters.locator('[aria-pressed="true"]')).toHaveCount(1);
+    const region = page.locator('.trip-map');
+    const items = approvedTrips.filter(trip => ids.includes(trip.id)).flatMap(tripMedia)
+      .toSorted((a, b) => a.date.localeCompare(b.date));
+    await expect(region).toHaveCount(1);
+    await expect(region).toHaveAttribute('data-renderer', 'maplibre', { timeout: 15_000 });
+    await expect(region.locator('.map-caption h2')).toHaveText(country === 'All' ? 'World' : country);
+    // A collection has no single month, so none is shown.
+    await expect(region.locator('.map-caption > time')).toHaveCount(0);
+    await expect(region.locator('.map-exact-pin')).toHaveCount(items.filter(item => item.gps).length);
+    await expect(region.locator('.map-strip-card')).toHaveCount(items.length);
+    expect(await region.locator('.map-strip-card time').evaluateAll(elements => elements.map(el => el.getAttribute('datetime'))))
+      .toEqual(items.map(item => item.date));
+    const recorded = items.find(item => item.gps);
+    if (recorded) {
+      // Pins can overlap at world zoom, so activate this one as a keyboard user would.
+      const pin = region.locator(`.map-exact-pin[data-media-id="${recorded.id}"]`);
+      await pin.focus();
+      await pin.press('Enter');
+      const popup = region.locator('.maplibregl-popup');
+      await expect(popup.locator('strong')).toHaveText(recorded.place);
+      await expect(popup.locator('time')).toHaveAttribute('datetime', recorded.date);
+      await expect(popup.getByRole('link')).toHaveCount(0);
+      await popup.getByRole('button', { name: 'Close popup', exact: true }).click();
+    }
+    for (const item of items.filter(item => !item.gps)) {
+      await expect(region.locator(`.map-exact-pin[data-media-id="${item.id}"]`)).toHaveCount(0);
+      await expect(region.locator(`.map-strip-card[data-media-id="${item.id}"]`)).toBeAttached();
+    }
+  }
+  await filters.getByRole('button', { name: 'All', exact: true }).click();
+  await expect(page.getByRole('region', { name: 'World travel map', exact: true })).toBeVisible();
+  // At world zoom nearby pins overlap. WCAG 2.5.8's equivalent-control exception applies: every pin's
+  // strip card selects the same item and meets the target size, and the site does not cluster pins.
+  const audit = await new AxeBuilder({ page }).include('main').exclude('.map-exact-pin')
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+  expect(audit.violations, JSON.stringify(audit.violations, null, 2)).toEqual([]);
+});
+
+test('changing world country unmounts open photo and video viewers', async ({ page }) => {
+  test.skip(!approvedTrips.length, 'No approved gallery.');
+  await page.goto('/gallery');
+  const filters = page.getByRole('group', { name: 'Country', exact: true });
+  for (const kind of ['photo', 'video'] as const) {
+    await filters.getByRole('button', { name: 'All', exact: true }).click();
+    const item = approvedTrips.flatMap(tripMedia).find(item => item.kind === kind);
+    if (!item) continue;
+    await expect(page.locator('.trip-map')).toHaveAttribute('data-renderer', 'maplibre', { timeout: 15_000 });
+    const card = page.locator(`.map-strip-card[data-media-id="${item.id}"]`);
+    await card.focus();
+    await card.press('Enter');
+    await expect(card).toHaveAttribute('aria-pressed', 'true');
+    await card.press('Enter');
+    await expect(page.locator(kind === 'photo' ? 'dialog[open]' : '.video-viewer')).toBeVisible();
+    // The native modal traps focus, so the filter is reachable only once it closes.
+    if (kind === 'photo') await page.keyboard.press('Escape');
+    await filters.getByRole('button', { name: 'India', exact: true }).click();
+    await expect(page.locator('dialog[open], .video-viewer, .maplibregl-popup')).toHaveCount(0);
+    await expect(page.locator('.map-strip-card[aria-pressed="true"]')).toHaveCount(0);
   }
 });

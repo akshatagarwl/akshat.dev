@@ -2,6 +2,14 @@
 
 Current owner direction: **add dates, keep only the map, reuse existing map components**. The earlier custom Three.js map and separate journal have been removed. Never invent journeys, dates, diary prose or photographs.
 
+## World gallery
+
+`/gallery` shows one self-hosted MapLibre/Protomaps world map instead of a stack of trip maps (`src/components/WorldGallery.ts`, collections in `lib/gallery.ts`). Country buttons filter the existing records: India (Amritsar and Manali), Indonesia (Bali), Philippines (Siquijor) and Taiwan. All restores the world overview. Individual trip pages stay one native disclosure away, which works without JavaScript.
+
+The chronological strip includes every reviewed photo and video, including the Bali mountain photo without GPS. Only captured coordinates produce pins; no missing locations, dates or routes are inferred. Collection captions show no month. Changing the country remounts the map, which closes any open viewer and unloads inline playback. Place/date-only popups, sanitized assets and the 640px shared column are unchanged. The no-JavaScript/map-failure fallback lists the same original media and dates.
+
+The world map is square on narrow and wide screens so the Mercator overview fits without hiding Asia. A low-zoom global basemap stays visible when zooming outside the regional detail. See `public/maps/README.md` for the world archive's provenance.
+
 ## Bali gallery
 
 The owner approved publication of Bali's two reviewed photographs, exact photo dates and temple GPS pin. Approved records are in `data/trips.json`; sanitized responsive and full-resolution cropped copies are in `public/travels/bali/`. The gallery is `/gallery/bali`. Ordinary builds include only approved records; ignored source exports, recovery copies and private drafts remain local.

@@ -13,7 +13,7 @@
     "check": "bun run prepare-content && tsc --noEmit && oxlint",
     "test": "playwright test",
     "test:travel-preview": "playwright test --config playwright.travel.config.ts",
-    "test:engine": "node scripts/test-seedbed.mjs && bun scripts/test-travels.ts && bun scripts/test-trips.ts && bun test ./scripts/test-prepare-trips.ts ./scripts/test-map-regions.ts",
+    "test:engine": "node scripts/test-seedbed.mjs && bun scripts/test-travels.ts && bun scripts/test-trips.ts && bun test ./scripts/test-prepare-trips.ts ./scripts/test-map-regions.ts ./scripts/test-gallery.ts",
     "render:garden": "node scripts/render-garden.mjs",
     "deploy": "bun run build && bun scripts/assert-publishable.ts && cf deploy out && bun run indexnow",
     "lint": "oxlint",
