@@ -15,10 +15,11 @@
     "test:travel-preview": "playwright test --config playwright.travel.config.ts",
     "test:engine": "node scripts/test-seedbed.mjs && bun scripts/test-travels.ts && bun scripts/test-trips.ts && bun test ./scripts/test-prepare-trips.ts ./scripts/test-map-regions.ts",
     "render:garden": "node scripts/render-garden.mjs",
-    "deploy": "bun run build && bun scripts/assert-publishable.ts && cf deploy out && bun run deploy:www",
+    "deploy": "bun run build && bun scripts/assert-publishable.ts && cf deploy out && bun run deploy:www && bun run indexnow",
     "lint": "oxlint",
     "render:og": "bun scripts/render-og.ts",
-    "deploy:www": "cd workers/www && cf deploy"
+    "deploy:www": "cd workers/www && cf deploy",
+    "indexnow": "bun scripts/indexnow.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.0",
