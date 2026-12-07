@@ -516,6 +516,18 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
   expect(html).toContain('<meta property="og:image" content="https://akshat.dev/og.png" />');
   expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
   expect(html).toMatch(/<meta property="og:url" content="https:\/\/akshat\.dev"/);
+  expect(html).toContain('<title data-eui>Akshat Agarwal');
+  expect(html).toContain('"@type":"Person"');
+  expect(html).not.toContain('name="robots"');
+  const missing = await (await request.get('/not-a-real-page')).text();
+  expect(missing).toContain('<meta name="robots" content="noindex, nofollow"');
+  expect(missing).not.toContain('rel="canonical"');
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  for (const path of ['/tv', '/qin', ...approvedTrips.map(trip => `/gallery/${trip.id}`)]) expect(sitemap).toContain(`<loc>https://akshat.dev${path}</loc>`);
+  for (const trip of approvedTrips) {
+    const tripHtml = await (await request.get(`/gallery/${trip.id}`)).text();
+    expect(tripHtml).toMatch(new RegExp(`<meta name="description" content="Photos and videos from ${trip.title},`));
+  }
   const og = await request.get('/og.png');
   expect(og.headers()['content-type']).toBe('image/png');
   expect(await sharp(await og.body()).metadata()).toMatchObject({ width: 1200, height: 630 });

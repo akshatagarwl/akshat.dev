@@ -2,6 +2,7 @@ import { Schema } from 'effect';
 import { Head, UiSchema } from 'effect/ui';
 import { Html, HtmlHead } from 'effect/ui/html';
 import { findNote, findTrip, site, trips } from './data.ts';
+import { tripDate, type Trip } from '../lib/trips.ts';
 import { FlowerGarden } from './components/FlowerGarden.ts';
 import { Margins } from './components/Landscape.ts';
 import { TripMap } from './components/trip-map/TripMap.ts';
@@ -12,30 +13,48 @@ import { NotFound } from './pages/NotFound.ts';
 import { AppRoute } from './routes.ts';
 
 const ORIGIN = 'https://akshat.dev';
-const SITE_DESCRIPTION = 'I use this website as a dumping ground for some of my side projects.';
+const NAME = 'Akshat Agarwal';
+const SITE_DESCRIPTION = 'Side projects by Akshat Agarwal: sigiro, OpenTelemetry profilers for Go and Rust, linguabench, anemoia, openelections.in and transfers.fyi.';
+const NOT_FOUND: Page = { title: `Page not found — ${NAME}`, description: SITE_DESCRIPTION, canonical: undefined, index: false };
 
 type Page = { readonly title: string; readonly description: string; readonly canonical: string | undefined; readonly index: boolean };
 
-/** Page metadata, matching what the Next.js export wrote. */
+const tripDescription = (trip: Trip) => {
+  const places = [...new Set(trip.stops.map(stop => stop.place))];
+  return `Photos and videos from ${trip.title}, ${tripDate(trip.month)}, pinned on a map: ${places.join(', ')}.`;
+};
+
+/** Title, description, canonical path and indexing for each route. Missing pages are never indexed. */
 const page = (route: AppRoute): Page => {
   switch (route._tag) {
-    case 'Home': return { title: 'Akshat', description: SITE_DESCRIPTION, canonical: '/', index: true };
+    case 'Home': return { title: `${NAME} — side projects, notes and travel maps`, description: SITE_DESCRIPTION, canonical: '/', index: true };
     case 'Gallery': return trips.length
-      ? { title: 'Gallery — Akshat', description: SITE_DESCRIPTION, canonical: '/gallery', index: true }
-      : { title: 'Akshat', description: SITE_DESCRIPTION, canonical: undefined, index: true };
+      ? { title: `Gallery — ${NAME}`, description: `Travel photos and videos on maps by ${NAME}: ${trips.map(trip => trip.title).join(', ')}.`, canonical: '/gallery', index: true }
+      : NOT_FOUND;
     case 'Trip': {
       const trip = findTrip(route.params.trip);
-      return { title: `${trip?.title ?? 'Gallery'} — gallery — Akshat`, description: SITE_DESCRIPTION, canonical: AppRoute.Trip.href({ params: { trip: route.params.trip } }), index: trip?.draft !== true };
+      return trip
+        ? { title: `${trip.title} — gallery — ${NAME}`, description: tripDescription(trip), canonical: AppRoute.Trip.href({ params: { trip: trip.id } }), index: trip.draft !== true }
+        : NOT_FOUND;
     }
     case 'Note': {
       const note = findNote(route.params.slug);
       return note
-        ? { title: `${note.title} — agent notes — Akshat`, description: `${note.description} Working context for coding agents, not for human eyes.`, canonical: `/${note.slug}`, index: true }
-        : { title: 'Akshat', description: SITE_DESCRIPTION, canonical: undefined, index: true };
+        ? { title: `${note.title} — agent notes — ${NAME}`, description: `${note.description} Working context for coding agents, not for human eyes.`, canonical: `/${note.slug}`, index: true }
+        : NOT_FOUND;
     }
-    case 'NotFound': return { title: 'Akshat', description: SITE_DESCRIPTION, canonical: undefined, index: true };
+    case 'NotFound': return NOT_FOUND;
   }
 };
+
+/** schema.org identity for search engines: who runs the site and where else they publish. */
+const identity = HtmlHead.jsonLd({
+  '@context': 'https://schema.org',
+  '@graph': [
+    { '@type': 'WebSite', '@id': `${ORIGIN}/#website`, url: ORIGIN, name: 'akshat.dev', inLanguage: 'en', publisher: { '@id': `${ORIGIN}/#person` } },
+    { '@type': 'Person', '@id': `${ORIGIN}/#person`, name: NAME, url: ORIGIN, email: 'mailto:hey@akshat.dev', sameAs: ['https://github.com/akshatagarwl'] },
+  ],
+}, { key: 'identity' });
 
 const AppDef = Html.component({
   name: 'App',
@@ -89,7 +108,8 @@ export const App = AppDef.make({
   init: () => null,
   update: {},
   head: $ => {
-    const { title, description, canonical, index } = page($.props.route);
+    const route = $.props.route;
+    const { title, description, canonical, index } = page(route);
     return [
       HtmlHead.lang('en'),
       HtmlHead.htmlData('data-appearance', 'light'),
@@ -103,6 +123,8 @@ export const App = AppDef.make({
       HtmlHead.meta({ property: 'og:description', content: description }),
       HtmlHead.meta({ name: 'twitter:title', content: title }),
       HtmlHead.meta({ name: 'twitter:description', content: description }),
+      HtmlHead.meta({ property: 'og:locale', content: 'en_US' }),
+      ...(route._tag === 'Home' ? [identity] : []),
       ...(site.preview || !index ? [HtmlHead.meta({ name: 'robots', content: 'noindex, nofollow' })] : []),
     ];
   },
