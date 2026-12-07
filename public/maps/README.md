@@ -5,7 +5,7 @@ This directory contains public basemap resources only. No personal trips, dates,
 ## Implementations and licenses
 
 - Effect UI (`effect/ui`, MIT): https://ui.effect.website — a mount hands the map element to MapLibre's own Map/Marker/Popup/NavigationControl/ScaleControl.
-- MapLibre GL JS **6.18.0** (BSD-3-Clause): https://maplibre.org/maplibre-gl-js/docs/ — renderer, interaction, lifecycle and copied module worker.
+- MapLibre GL JS **6.21.0** (BSD-3-Clause): https://maplibre.org/maplibre-gl-js/docs/ — renderer, interaction, lifecycle and copied module worker.
 - PMTiles **4.5.0** (BSD-3-Clause implementation; CC0 specification): https://docs.protomaps.com/pmtiles/ — official FileSource avoids requiring HTTP Range support from static hosting.
 - @protomaps/basemaps **5.7.2** (BSD-3-Clause, plus included upstream style/icon notices): existing light style. Site adjustment: English/Latin name labels only, retaining the upstream cartography.
 - OpenStreetMap-derived data: **ODbL**, © OpenStreetMap contributors, https://www.openstreetmap.org/copyright . This extracted archive is provided directly for download at `/maps/taiwan.pmtiles` under its source data terms, not the site-code MIT license.
