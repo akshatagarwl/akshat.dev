@@ -10,7 +10,7 @@
         "@fontsource/ibm-plex-mono": "5.3.2",
         "@protomaps/basemaps": "5.7.2",
         "@ui-sdk/core": "0.1.0-beta.24",
-        "allo-font": "1.0.0",
+        "allo-font": "1.2.4",
         "effect": "4.2.1",
         "lucide": "1.88.0",
         "maplibre-gl": "6.21.0",
@@ -369,7 +369,7 @@
 
     "agentkeepalive": ["agentkeepalive@4.6.0", "", { "dependencies": { "humanize-ms": "^1.2.1" } }, "sha512-kja8j7PjmncONqaTsB8fQ+wE2mSU2DJ9D4XKoJ5PFWIdRMa6SLSN1ff4mOr4jCbfRSsxR4keIiySJU0N9T5hIQ=="],
 
-    "allo-font": ["allo-font@1.0.0", "", {}, "sha512-lHuzg9QRgC7pJVWH2JHmmg530v6b2kF9g3PdctfN9N1EtVI5j3rD9esAZ6ZXDgM5hrZe6HdVbTXFZyOCU9/VrA=="],
+    "allo-font": ["allo-font@1.2.4", "", {}, "sha512-i0j2SODi4UC5CADuJAOaG1OmY5B5kMxzd5DK5/g5XvCU8nL4QmGJsDzkMJaPDP6YBwFaT2gld5BgRHM6iOlXgg=="],
 
     "asynckit": ["asynckit@0.4.0", "", {}, "sha512-Oei9OH4tRh0YqU3GxhX79dM/mwVgvbZJaSNaRk+bshkj0S5cfHcgYakreBjrHwatXKbz+IoIdYLxrKim2MjW0Q=="],
 
