@@ -15,7 +15,9 @@ const NoteSlug = Schema.Literals(['tv', 'qin']);
 export type NoteSlug = typeof NoteSlug.Type;
 const Note = Schema.Struct({ slug: NoteSlug, title: Schema.String, description: Schema.String, topic: Schema.String });
 export type Note = typeof Note.Type;
-const Site = Schema.Struct({ preview: Schema.Boolean });
+/** First and latest commit day of each page's sources, written by scripts/prepare-content.ts. */
+const PageDates = Schema.Struct({ published: Schema.String, modified: Schema.String });
+const Site = Schema.Struct({ preview: Schema.Boolean, dates: Schema.Record(Schema.String, PageDates) });
 
 export const projects = Schema.decodeUnknownSync(Schema.Array(Project))(projectsJson);
 export const links = Schema.decodeUnknownSync(Schema.Array(Link))(linksJson);

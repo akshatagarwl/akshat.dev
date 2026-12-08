@@ -529,8 +529,17 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
   expect(missing).not.toContain('rel="canonical"');
   const sitemap = await (await request.get('/sitemap.xml')).text();
   for (const path of ['/tv', '/qin', ...approvedTrips.map(trip => `/gallery/${trip.id}`)]) expect(sitemap).toMatch(new RegExp(`<loc>https://akshat\\.dev${path}</loc>\\n<lastmod>\\d{4}-\\d{2}-\\d{2}</lastmod>`));
+  expect(html).toContain('<meta property="og:type" content="website"');
+  expect(html).not.toContain('"BreadcrumbList"');
+  for (const slug of ['tv', 'qin']) {
+    const noteHtml = await (await request.get(`/${slug}`)).text();
+    expect(noteHtml).toContain('<meta property="og:type" content="article"');
+    expect(noteHtml).toMatch(/"@type":"TechArticle".*"datePublished":"\d{4}-\d{2}-\d{2}"|"datePublished":"\d{4}-\d{2}-\d{2}".*"@type":"TechArticle"/);
+    expect(noteHtml).toContain(`"item":"https://akshat.dev/${slug}"`);
+  }
   for (const trip of approvedTrips) {
     const tripHtml = await (await request.get(`/gallery/${trip.id}`)).text();
+    expect(tripHtml).toContain(`"item":"https://akshat.dev/gallery/${trip.id}"`);
     expect(tripHtml).toMatch(new RegExp(`<meta name="description" content="Photos and videos from ${trip.title},`));
   }
   const og = await request.get('/og.png');

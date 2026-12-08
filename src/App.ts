@@ -1,7 +1,7 @@
 import { Schema } from 'effect';
 import { Head, UiSchema } from 'effect/ui';
 import { Html, HtmlHead } from 'effect/ui/html';
-import { findNote, findTrip, site, trips } from './data.ts';
+import { findNote, findTrip, site, trips, type Note as NoteRecord } from './data.ts';
 import { tripDate, type Trip } from '../lib/trips.ts';
 import { FlowerGarden } from './components/FlowerGarden.ts';
 import { Margins } from './components/Landscape.ts';
@@ -18,6 +18,52 @@ const SITE_DESCRIPTION = 'Side projects by Akshat Agarwal: sigiro, OpenTelemetry
 const NOT_FOUND: Page = { title: `Page not found — ${NAME}`, description: SITE_DESCRIPTION, canonical: undefined, index: false };
 
 type Page = { readonly title: string; readonly description: string; readonly canonical: string | undefined; readonly index: boolean };
+type Crumb = { readonly name: string; readonly path: string };
+
+const absolute = (path: string) => `${ORIGIN}${path === '/' ? '' : path}`;
+
+/** Where a route sits under home, for BreadcrumbList structured data. Home and missing pages have none. */
+const trail = (route: AppRoute): ReadonlyArray<Crumb> => {
+  const home = { name: 'Home', path: '/' };
+  const gallery = { name: 'Gallery', path: AppRoute.Gallery.href() };
+  switch (route._tag) {
+    case 'Gallery': return trips.length ? [home, gallery] : [];
+    case 'Trip': {
+      const trip = findTrip(route.params.trip);
+      return trip ? [home, gallery, { name: trip.title, path: AppRoute.Trip.href({ params: { trip: trip.id } }) }] : [];
+    }
+    case 'Note': {
+      const note = findNote(route.params.slug);
+      return note ? [home, { name: note.title, path: `/${note.slug}` }] : [];
+    }
+    case 'Home': case 'NotFound': return [];
+  }
+};
+
+const breadcrumbs = (crumbs: ReadonlyArray<Crumb>) => HtmlHead.jsonLd({
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: crumbs.map((crumb, i) => ({ '@type': 'ListItem', position: i + 1, name: crumb.name, item: absolute(crumb.path) })),
+}, { key: 'breadcrumbs' });
+
+/** Notes are articles; their dates come from the git history of content/<slug>.md, and are omitted without it. */
+const article = (note: NoteRecord, description: string) => {
+  const dates = site.dates[`/${note.slug}`];
+  return HtmlHead.jsonLd({
+    '@context': 'https://schema.org',
+    '@type': 'TechArticle',
+    headline: note.title,
+    description,
+    about: note.topic,
+    url: absolute(`/${note.slug}`),
+    mainEntityOfPage: absolute(`/${note.slug}`),
+    image: `${ORIGIN}/og.png`,
+    inLanguage: 'en',
+    author: { '@type': 'Person', '@id': `${ORIGIN}/#person`, name: NAME, url: ORIGIN },
+    isPartOf: { '@type': 'WebSite', '@id': `${ORIGIN}/#website`, name: 'akshat.dev', url: ORIGIN },
+    ...(dates ? { datePublished: dates.published, dateModified: dates.modified } : {}),
+  }, { key: 'article' });
+};
 
 const tripDescription = (trip: Trip) => {
   const places = [...new Set(trip.stops.map(stop => stop.place))];
@@ -110,21 +156,26 @@ export const App = AppDef.make({
   head: $ => {
     const route = $.props.route;
     const { title, description, canonical, index } = page(route);
+    const crumbs = trail(route);
+    const note = route._tag === 'Note' ? findNote(route.params.slug) : undefined;
     return [
       HtmlHead.lang('en'),
       HtmlHead.htmlData('data-appearance', 'light'),
       Head.title(title),
       HtmlHead.meta({ name: 'description', content: description }),
       ...(canonical === undefined ? [] : [
-        HtmlHead.link({ rel: 'canonical', href: `${ORIGIN}${canonical === '/' ? '' : canonical}` }),
-        HtmlHead.meta({ property: 'og:url', content: `${ORIGIN}${canonical === '/' ? '' : canonical}` }),
+        HtmlHead.link({ rel: 'canonical', href: absolute(canonical) }),
+        HtmlHead.meta({ property: 'og:url', content: absolute(canonical) }),
       ]),
       HtmlHead.meta({ property: 'og:title', content: title }),
       HtmlHead.meta({ property: 'og:description', content: description }),
       HtmlHead.meta({ name: 'twitter:title', content: title }),
       HtmlHead.meta({ name: 'twitter:description', content: description }),
       HtmlHead.meta({ property: 'og:locale', content: 'en_US' }),
+      HtmlHead.meta({ property: 'og:type', content: note ? 'article' : 'website' }),
+      ...(note ? [article(note, description)] : []),
       ...(route._tag === 'Home' ? [identity] : []),
+      ...(crumbs.length ? [breadcrumbs(crumbs)] : []),
       ...(site.preview || !index ? [HtmlHead.meta({ name: 'robots', content: 'noindex, nofollow' })] : []),
     ];
   },
