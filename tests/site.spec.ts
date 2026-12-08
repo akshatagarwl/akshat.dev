@@ -256,12 +256,13 @@ test('dialog gutters do not dismiss media, but the backdrop does', async ({ page
 });
 
 test('Allo is self-hosted, variable, licensed and the only preloaded font', async ({ page, request }) => {
-  // scripts/pack-allo.sh cuts the subset; Vite fingerprints it.
+  // scripts/pack-allo.sh cuts the subset; Vite fingerprints it so it can be cached for a year.
   const home = await (await request.get('/')).text();
   const fontPath = home.match(/<link rel="preload" href="(\/assets\/AlloVariable-[\w-]+\.woff2)"/)?.[1];
   if (!fontPath) throw new Error('The Allo preload is missing.');
   const response = await request.get(fontPath);
   expect(response.ok()).toBe(true);
+  expect(response.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
   const font = await response.body();
   expect(font).toEqual(readFileSync('src/fonts/allo/AlloVariable.woff2'));
   expect(font.length).toBeLessThan(150_000);
@@ -499,6 +500,7 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
   const home = await request.get('/');
   expect(home.status()).toBe(200);
   expect(home.headers()['x-content-type-options']).toBe('nosniff');
+  expect(home.headers()['cache-control']).not.toContain('immutable');
   expect(home.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
   const redirect = await request.get('/links', { maxRedirects: 0 });
   expect(redirect.status()).toBe(301); expect(redirect.headers()['location']).toBe('/#links');
