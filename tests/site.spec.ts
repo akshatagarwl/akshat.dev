@@ -256,15 +256,18 @@ test('dialog gutters do not dismiss media, but the backdrop does', async ({ page
 });
 
 test('Allo is self-hosted, variable, licensed and the only preloaded font', async ({ page, request }) => {
-  const fontPath = '/fonts/allo/AlloVariable.woff2';
-  const packageFont = readFileSync('node_modules/allo-font/fonts/webfonts/AlloVariable.woff2');
+  // scripts/pack-allo.sh cuts the subset; Vite fingerprints it.
+  const home = await (await request.get('/')).text();
+  const fontPath = home.match(/<link rel="preload" href="(\/assets\/AlloVariable-[\w-]+\.woff2)"/)?.[1];
+  if (!fontPath) throw new Error('The Allo preload is missing.');
   const response = await request.get(fontPath);
   expect(response.ok()).toBe(true);
-  expect(await response.body()).toEqual(packageFont);
-  const oblique = await request.get('/fonts/allo/Allo-Oblique.woff2');
-  expect(await oblique.body()).toEqual(readFileSync('node_modules/allo-font/fonts/webfonts/Allo-Oblique.woff2'));
+  const font = await response.body();
+  expect(font).toEqual(readFileSync('src/fonts/allo/AlloVariable.woff2'));
+  expect(font.length).toBeLessThan(150_000);
   const license = await request.get('/licenses/allo.txt');
-  expect(await license.text()).toBe(readFileSync('node_modules/allo-font/OFL.txt', 'utf8'));
+  expect(await license.text()).toBe(readFileSync('public/licenses/allo.txt', 'utf8'));
+  expect(await license.text()).toContain('SIL OPEN FONT LICENSE');
 
   for (const path of ['/', '/tv', '/qin']) {
     await page.goto(path);
@@ -286,7 +289,7 @@ test('Allo is self-hosted, variable, licensed and the only preloaded font', asyn
     expect(typography.family).toBe('Allo, "DM Sans Variable", system-ui, sans-serif');
     expect(typography.variations).toBe('"ROND" 45');
     expect(typography.opticalSizing).toBe('auto');
-    expect(typography.weight).toBe('100 900');
+    expect(typography.weight).toBe('400 600');
     expect(typography.display).toBe('swap');
     expect(typography.status).toBe('loaded');
     const display = await page.locator('h1').evaluate(element => {

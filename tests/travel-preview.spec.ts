@@ -44,7 +44,7 @@ test('maintained MapLibre component is the only travel surface and dates are vis
   await expect(page.locator('.map-caption > time')).toHaveText('Oct 2026');
   const fontPreload = page.locator('link[rel="preload"][as="font"]');
   await expect(fontPreload).toHaveCount(1);
-  await expect(fontPreload).toHaveAttribute('href', '/fonts/allo/AlloVariable.woff2');
+  await expect(fontPreload).toHaveAttribute('href', /^\/assets\/AlloVariable-[\w-]+\.woff2$/);
   const labels = ['.map-caption h1', '.map-caption > time', '.maplibregl-map', '.map-strip-card'];
   for (const selector of labels) {
     const family = await page.locator(selector).first().evaluate(element => {

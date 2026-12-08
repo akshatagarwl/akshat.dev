@@ -4,14 +4,14 @@ import { readFile, writeFile } from 'node:fs/promises';
 import sharp from 'sharp';
 
 const dataUrl = async (path: string, type: string) => `data:${type};base64,${(await readFile(path)).toString('base64')}`;
-const allo = await dataUrl('public/fonts/allo/AlloVariable.woff2', 'font/woff2');
-const alloItalic = await dataUrl('public/fonts/allo/Allo-Oblique.woff2', 'font/woff2');
+const allo = await dataUrl('src/fonts/allo/AlloVariable.woff2', 'font/woff2');
+const alloItalic = await dataUrl('src/fonts/allo/Allo-Oblique.woff2', 'font/woff2');
 const garden = await dataUrl('public/garden-fallback.png', 'image/png');
 const margin = await dataUrl('public/garden-margin.png', 'image/png');
 
 // The home page's own type, colours and Seedbed flowers, at Open Graph's 1200x630.
 const card = `<!doctype html><html><head><style>
-@font-face { font-family: Allo; src: url(${allo}) format('woff2'); font-weight: 100 900; }
+@font-face { font-family: Allo; src: url(${allo}) format('woff2'); font-weight: 400 600; }
 @font-face { font-family: Allo; src: url(${alloItalic}) format('woff2'); font-style: italic; }
 html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #f6f4eb; color: #30352e;
   font-family: Allo; font-variation-settings: 'ROND' 45; font-feature-settings: 'calt' 1; }
