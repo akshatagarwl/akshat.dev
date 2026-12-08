@@ -18,7 +18,8 @@
     "deploy": "bun run build && bun scripts/assert-publishable.ts && cf deploy out && bun run indexnow",
     "lint": "oxlint",
     "render:og": "bun scripts/render-og.ts",
-    "indexnow": "bun scripts/indexnow.ts"
+    "indexnow": "bun scripts/indexnow.ts",
+    "audit:seo": "bun scripts/seo-audit.ts"
   },
   "dependencies": {
     "@fontsource-variable/dm-sans": "5.3.1",
