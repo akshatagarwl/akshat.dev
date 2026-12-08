@@ -534,13 +534,16 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
   for (const slug of ['tv', 'qin']) {
     const noteHtml = await (await request.get(`/${slug}`)).text();
     expect(noteHtml).toContain('<meta property="og:type" content="article"');
+    expect(noteHtml).toMatch(/<title data-eui>[^<]{15,60} — Akshat Agarwal<\/title>/);
     expect(noteHtml).toMatch(/"@type":"TechArticle".*"datePublished":"\d{4}-\d{2}-\d{2}"|"datePublished":"\d{4}-\d{2}-\d{2}".*"@type":"TechArticle"/);
     expect(noteHtml).toContain(`"item":"https://akshat.dev/${slug}"`);
   }
   for (const trip of approvedTrips) {
     const tripHtml = await (await request.get(`/gallery/${trip.id}`)).text();
     expect(tripHtml).toContain(`"item":"https://akshat.dev/gallery/${trip.id}"`);
-    expect(tripHtml).toMatch(new RegExp(`<meta name="description" content="Photos and videos from ${trip.title},`));
+    const description = tripHtml.match(new RegExp(`<meta name="description" content="(Photos and videos from ${trip.title},[^"]*)"`))?.[1] ?? '';
+    expect(description.length).toBeGreaterThanOrEqual(70);
+    expect(description.length).toBeLessThanOrEqual(160);
   }
   const og = await request.get('/og.png');
   expect(og.headers()['content-type']).toBe('image/png');

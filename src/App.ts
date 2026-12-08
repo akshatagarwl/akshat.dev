@@ -65,9 +65,16 @@ const article = (note: NoteRecord, description: string) => {
   }, { key: 'article' });
 };
 
+/** Search engines cut descriptions near 160 characters, so long place lists end with a count instead. */
+const DESCRIPTION_LIMIT = 160;
 const tripDescription = (trip: Trip) => {
   const places = [...new Set(trip.stops.map(stop => stop.place))];
-  return `Photos and videos from ${trip.title}, ${tripDate(trip.month)}, pinned on a map: ${places.join(', ')}.`;
+  const lead = `Photos and videos from ${trip.title}, ${tripDate(trip.month)}, by ${NAME}, pinned on a map: `;
+  const lists = places.map((_, i) => {
+    const shown = places.length - i;
+    return i === 0 ? places.join(', ') : `${places.slice(0, shown).join(', ')} and ${i} more places`;
+  });
+  return `${lead}${lists.find(list => lead.length + list.length + 1 <= DESCRIPTION_LIMIT) ?? `${places.length} places`}.`;
 };
 
 /** Title, description, canonical path and indexing for each route. Missing pages are never indexed. */
@@ -86,7 +93,7 @@ const page = (route: AppRoute): Page => {
     case 'Note': {
       const note = findNote(route.params.slug);
       return note
-        ? { title: `${note.title} — agent notes — ${NAME}`, description: `${note.description} Working context for coding agents, not for human eyes.`, canonical: `/${note.slug}`, index: true }
+        ? { title: `${note.title} — ${NAME}`, description: `${note.description} Working context for coding agents, not for human eyes.`, canonical: `/${note.slug}`, index: true }
         : NOT_FOUND;
     }
     case 'NotFound': return NOT_FOUND;
