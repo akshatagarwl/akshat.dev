@@ -528,7 +528,7 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
   expect(missing).toContain('<meta name="robots" content="noindex, nofollow"');
   expect(missing).not.toContain('rel="canonical"');
   const sitemap = await (await request.get('/sitemap.xml')).text();
-  for (const path of ['/tv', '/qin', ...approvedTrips.map(trip => `/gallery/${trip.id}`)]) expect(sitemap).toContain(`<loc>https://akshat.dev${path}</loc>`);
+  for (const path of ['/tv', '/qin', ...approvedTrips.map(trip => `/gallery/${trip.id}`)]) expect(sitemap).toMatch(new RegExp(`<loc>https://akshat\\.dev${path}</loc>\\n<lastmod>\\d{4}-\\d{2}-\\d{2}</lastmod>`));
   for (const trip of approvedTrips) {
     const tripHtml = await (await request.get(`/gallery/${trip.id}`)).text();
     expect(tripHtml).toMatch(new RegExp(`<meta name="description" content="Photos and videos from ${trip.title},`));

@@ -6,10 +6,13 @@ import { parseTrips } from '../lib/trips';
 const trips = parseTrips(JSON.parse(await readFile('.generated/trips.json', 'utf8'))).filter(trip => !trip.draft);
 const Notes = Schema.Array(Schema.Struct({ slug: Schema.String }));
 const notes = Schema.decodeUnknownSync(Notes)(JSON.parse(await readFile('data/notes.json', 'utf8')));
-const paths = ['', ...notes.map(note => `/${note.slug}`), ...(trips.length ? ['/gallery', ...trips.map(trip => `/gallery/${trip.id}`)] : [])];
+const Dates = Schema.Struct({ dates: Schema.Record(Schema.String, Schema.Struct({ modified: Schema.String })) });
+const { dates } = Schema.decodeUnknownSync(Dates)(JSON.parse(await readFile('.generated/site.json', 'utf8')));
+const paths = ['/', ...notes.map(note => `/${note.slug}`), ...(trips.length ? ['/gallery', ...trips.map(trip => `/gallery/${trip.id}`)] : [])];
+const lastmod = (path: string) => { const modified = dates[path]?.modified; return modified ? `\n<lastmod>${modified}</lastmod>` : ''; };
 await writeFile('out/sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${paths.map(path => `<url>\n<loc>https://akshat.dev${path}</loc>\n</url>`).join('\n')}
+${paths.map(path => `<url>\n<loc>https://akshat.dev${path === '/' ? '' : path}</loc>${lastmod(path)}\n</url>`).join('\n')}
 </urlset>
 `);
 // The gallery moved from /travels; exact-path redirects keep old links working without touching /travels/... media.
