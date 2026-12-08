@@ -11,7 +11,7 @@ const margin = await dataUrl('public/garden-margin.png', 'image/png');
 
 // The home page's own type, colours and Seedbed flowers, at Open Graph's 1200x630.
 const card = `<!doctype html><html><head><style>
-@font-face { font-family: Allo; src: url(${allo}) format('woff2'); font-weight: 400 600; }
+@font-face { font-family: Allo; src: url(${allo}) format('woff2'); font-weight: 400 900; }
 @font-face { font-family: Allo; src: url(${alloItalic}) format('woff2'); font-style: italic; }
 html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; background: #f6f4eb; color: #30352e;
   font-family: Allo; font-variation-settings: 'ROND' 45; font-feature-settings: 'calt' 1; }

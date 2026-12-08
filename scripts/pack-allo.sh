@@ -2,7 +2,7 @@
 # Rebuilds the site's Allo subset with Allo's own packer (https://allo.joshpuckett.me/configure).
 # The page offers one roundness or all of them; its /api/pack endpoint also takes a range,
 # so this keeps only what the site uses:
-#   ROND 45 (text) to 70 (headings), weights 400–600, optical size 9–32 (font-optical-sizing: auto),
+#   ROND 45 (text) to 70 (headings), weights 400–900 (Regular to Black), optical size 9–32 (font-optical-sizing: auto),
 #   Basic Latin, Latin-1, typographic punctuation and arrows, calt and tnum (kern is always kept),
 #   and a 400 oblique. Characters outside the subset fall back to the bundled Fontsource faces.
 # Usage: scripts/pack-allo.sh   (then run bun run render:og, check, build and test)
@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 
 unicodes='U+0000-007F, U+00A0-00FF, U+02BC, U+02C4-02C5, U+02DD, U+02EE, U+2000-206F, U+2190-21FF'
 request=$(jq -cn --arg unicodes "$unicodes" '{
-  fonts: [{ stem: "AlloVariable", axes: { wght: [400, 600], ROND: [45, 70], opsz: [9, 32] }, weight: null }],
+  fonts: [{ stem: "AlloVariable", axes: { wght: [400, 900], ROND: [45, 70], opsz: [9, 32] }, weight: null }],
   obliques: ["Regular"], unicodes: $unicodes, features: ["calt", "tnum"], defaults: [], formats: ["woff2"], css: ""
 }')
 

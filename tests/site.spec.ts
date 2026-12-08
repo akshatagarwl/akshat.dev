@@ -265,7 +265,7 @@ test('Allo is self-hosted, variable, licensed and the only preloaded font', asyn
   expect(response.headers()['cache-control']).toBe('public, max-age=31536000, immutable');
   const font = await response.body();
   expect(font).toEqual(readFileSync('src/fonts/allo/AlloVariable.woff2'));
-  expect(font.length).toBeLessThan(150_000);
+  expect(font.length).toBeLessThan(200_000);
   const license = await request.get('/licenses/allo.txt');
   expect(await license.text()).toBe(readFileSync('public/licenses/allo.txt', 'utf8'));
   expect(await license.text()).toContain('SIL OPEN FONT LICENSE');
@@ -290,7 +290,7 @@ test('Allo is self-hosted, variable, licensed and the only preloaded font', asyn
     expect(typography.family).toBe('Allo, "DM Sans Variable", system-ui, sans-serif');
     expect(typography.variations).toBe('"ROND" 45');
     expect(typography.opticalSizing).toBe('auto');
-    expect(typography.weight).toBe('400 600');
+    expect(typography.weight).toBe('400 900');
     expect(typography.display).toBe('swap');
     expect(typography.status).toBe('loaded');
     const display = await page.locator('h1').evaluate(element => {
