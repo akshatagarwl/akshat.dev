@@ -506,6 +506,9 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
   expect(redirect.status()).toBe(301); expect(redirect.headers()['location']).toBe('/#links');
   expect((await request.get('/sitemap.xml')).status()).toBe(200);
   expect((await request.get('/robots.txt')).status()).toBe(200);
+  const llms = await request.get('/llms.txt');
+  expect(llms.status()).toBe(200);
+  expect(await llms.text()).toMatch(/^# Akshat Agarwal\n[\s\S]*\(https:\/\/akshat\.dev\/qin\)/);
   expect((await request.get('/not-a-real-page')).status()).toBe(404);
   expect((await request.get('/gallery')).status()).toBe(approvedTrips.length ? 200 : 404);
   for (const trip of approvedTrips) {
@@ -521,6 +524,7 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
   expect(html).toContain('<meta name="twitter:card" content="summary_large_image" />');
   expect(html).toMatch(/<meta property="og:url" content="https:\/\/akshat\.dev"/);
   expect(html).toContain('<title data-eui>Akshat Agarwal');
+  expect(html.match(/<link rel="me" href="https:\/\/[^"]+"/g)).toHaveLength(4);
   expect(html).toContain('"@type":"Person"');
   expect(html).toContain('"sameAs":["https://github.com/akshatagarwl","https://x.com/akshatagarwl","https://www.linkedin.com/in/akshatagarwl/","https://gravatar.com/akshataga"]');
   expect(html).toContain('"image":{"@type":"ImageObject","height":512,"url":"https://gravatar.com/avatar/90583aaf38527a073490efff1a0d2f44731ae196bbf2e580401aa594595abec0?s=512","width":512}');
