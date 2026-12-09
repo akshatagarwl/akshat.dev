@@ -20,7 +20,7 @@ html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; backgrou
 .left { left: 24px; } .right { right: 24px; }
 main { position: absolute; left: 230px; right: 230px; top: 74px; }
 .brand { font-size: 22px; letter-spacing: -.008em; }
-h1 { margin: 66px 0 18px; font-size: 86px; line-height: 1.02; font-weight: 580; letter-spacing: -.025em;
+h1 { margin: 40px 0 18px; font-size: 86px; line-height: 1.02; font-weight: 580; letter-spacing: -.025em;
   font-variation-settings: 'opsz' 32, 'ROND' 70; }
 p { margin: 0; font-size: 27px; font-style: italic; color: #64675a; line-height: 1.4; }
 .garden { position: absolute; left: 230px; right: 230px; bottom: 0; height: 200px; width: 740px; object-fit: cover;
@@ -28,7 +28,7 @@ p { margin: 0; font-size: 27px; font-style: italic; color: #64675a; line-height:
   mask-composite: intersect; }
 </style></head><body>
 <img class="margin left" src="${margin}"><img class="margin right" src="${margin}">
-<main><div class="brand">akshat.dev</div><h1>hey, I'm akshat</h1>
+<main><div class="brand">akshat.dev</div><h1>hey, I'm akshat agarwal</h1>
 <p>I use this website as a dumping ground for some of my side projects.</p></main>
 <img class="garden" src="${garden}">
 </body></html>`;
