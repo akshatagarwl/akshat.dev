@@ -107,8 +107,8 @@ const identity = HtmlHead.jsonLd({
     { '@type': 'WebSite', '@id': `${ORIGIN}/#website`, url: ORIGIN, name: 'akshat.dev', inLanguage: 'en', publisher: { '@id': `${ORIGIN}/#person` } },
     {
       '@type': 'Person', '@id': `${ORIGIN}/#person`, name: NAME, url: ORIGIN, email: 'mailto:hey@akshat.dev',
-      // The Gravatar photo, self-hosted so the page makes no third-party requests.
-      image: { '@type': 'ImageObject', url: `${ORIGIN}/akshat-agarwal.jpg`, width: 512, height: 512 },
+      // The Gravatar photo, linked so it follows Gravatar; only crawlers read JSON-LD, so browsers never fetch it.
+      image: { '@type': 'ImageObject', url: 'https://gravatar.com/avatar/90583aaf38527a073490efff1a0d2f44731ae196bbf2e580401aa594595abec0?s=512', width: 512, height: 512 },
       knowsAbout: ['OpenTelemetry', 'Observability', 'Profiling', 'Go', 'Rust'],
       sameAs: ['https://github.com/akshatagarwl', 'https://x.com/akshatagarwl', 'https://www.linkedin.com/in/akshatagarwl/', 'https://gravatar.com/akshataga'],
     },
