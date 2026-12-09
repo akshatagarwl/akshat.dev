@@ -1,7 +1,7 @@
 [
   {
     "title": "sigiro",
-    "url": "https://github.com/akshatagarwl/sigiro",
+    "url": "https://sigiro.com",
     "description": "OpenTelemetry traces, logs, metrics, and profiles in one place.",
     "category": "observability"
   },
