@@ -100,6 +100,9 @@ const page = (route: AppRoute): Page => {
   }
 };
 
+/** Profiles that are also Akshat: schema.org sameAs, and rel="me" links that GitHub, Mastodon and Gravatar use to verify the site. */
+const PROFILES = ['https://github.com/akshatagarwl', 'https://x.com/akshatagarwl', 'https://www.linkedin.com/in/akshatagarwl/', 'https://gravatar.com/akshataga'];
+
 /** schema.org identity for search engines: who runs the site and where else they publish. */
 const identity = HtmlHead.jsonLd({
   '@context': 'https://schema.org',
@@ -110,7 +113,7 @@ const identity = HtmlHead.jsonLd({
       // The Gravatar photo, linked so it follows Gravatar; only crawlers read JSON-LD, so browsers never fetch it.
       image: { '@type': 'ImageObject', url: 'https://gravatar.com/avatar/90583aaf38527a073490efff1a0d2f44731ae196bbf2e580401aa594595abec0?s=512', width: 512, height: 512 },
       knowsAbout: ['OpenTelemetry', 'Observability', 'Profiling', 'Go', 'Rust'],
-      sameAs: ['https://github.com/akshatagarwl', 'https://x.com/akshatagarwl', 'https://www.linkedin.com/in/akshatagarwl/', 'https://gravatar.com/akshataga'],
+      sameAs: PROFILES,
     },
   ],
 }, { key: 'identity' });
@@ -187,7 +190,7 @@ export const App = AppDef.make({
       HtmlHead.meta({ property: 'og:locale', content: 'en_US' }),
       HtmlHead.meta({ property: 'og:type', content: note ? 'article' : 'website' }),
       ...(note ? [article(note, description)] : []),
-      ...(route._tag === 'Home' ? [identity] : []),
+      ...(route._tag === 'Home' ? [identity, ...PROFILES.map(href => HtmlHead.link({ rel: 'me', href }))] : []),
       ...(crumbs.length ? [breadcrumbs(crumbs)] : []),
       ...(site.preview || !index ? [HtmlHead.meta({ name: 'robots', content: 'noindex, nofollow' })] : []),
     ];
