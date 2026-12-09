@@ -21,7 +21,7 @@ const ReadingLink = <M>(h: Html.H<M>, link: Link) =>
 /** The home page; `garden` is the interactive flower bed beneath the introduction. */
 export const Home = <M, R>(h: Html.H<M>, garden: View.Input<M, R>) => [
   h.section.class('intro').attr('aria-labelledby', 'intro-title').children(
-    h.h1.id('intro-title').children("hey, I'm akshat"),
+    h.h1.id('intro-title').children("hey, I'm akshat agarwal"),
     h.p.class('intro-description').children('I use this website as a dumping ground for some of my side projects.'),
     h.a.class('contact').attr('href', 'mailto:hey@akshat.dev').children('say hello'),
     garden,

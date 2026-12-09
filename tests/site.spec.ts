@@ -522,7 +522,9 @@ test('built assets preserve redirects, metadata, headers and real 404s', async (
   expect(html).toMatch(/<meta property="og:url" content="https:\/\/akshat\.dev"/);
   expect(html).toContain('<title data-eui>Akshat Agarwal');
   expect(html).toContain('"@type":"Person"');
-  expect(html).toContain('"sameAs":["https://github.com/akshatagarwl","https://x.com/akshatagarwl","https://www.linkedin.com/in/akshatagarwl/"]');
+  expect(html).toContain('"sameAs":["https://github.com/akshatagarwl","https://x.com/akshatagarwl","https://www.linkedin.com/in/akshatagarwl/","https://gravatar.com/akshataga"]');
+  expect(html).toContain('"image":{"@type":"ImageObject","height":512,"url":"https://akshat.dev/akshat-agarwal.jpg","width":512}');
+  expect((await request.get('/akshat-agarwal.jpg')).status()).toBe(200);
   expect(html).not.toContain('name="robots"');
   const missing = await (await request.get('/not-a-real-page')).text();
   expect(missing).toContain('<meta name="robots" content="noindex, nofollow"');

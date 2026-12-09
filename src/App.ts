@@ -105,7 +105,13 @@ const identity = HtmlHead.jsonLd({
   '@context': 'https://schema.org',
   '@graph': [
     { '@type': 'WebSite', '@id': `${ORIGIN}/#website`, url: ORIGIN, name: 'akshat.dev', inLanguage: 'en', publisher: { '@id': `${ORIGIN}/#person` } },
-    { '@type': 'Person', '@id': `${ORIGIN}/#person`, name: NAME, url: ORIGIN, email: 'mailto:hey@akshat.dev', sameAs: ['https://github.com/akshatagarwl', 'https://x.com/akshatagarwl', 'https://www.linkedin.com/in/akshatagarwl/'] },
+    {
+      '@type': 'Person', '@id': `${ORIGIN}/#person`, name: NAME, url: ORIGIN, email: 'mailto:hey@akshat.dev',
+      // The Gravatar photo, self-hosted so the page makes no third-party requests.
+      image: { '@type': 'ImageObject', url: `${ORIGIN}/akshat-agarwal.jpg`, width: 512, height: 512 },
+      knowsAbout: ['OpenTelemetry', 'Observability', 'Profiling', 'Go', 'Rust'],
+      sameAs: ['https://github.com/akshatagarwl', 'https://x.com/akshatagarwl', 'https://www.linkedin.com/in/akshatagarwl/', 'https://gravatar.com/akshataga'],
+    },
   ],
 }, { key: 'identity' });
 
